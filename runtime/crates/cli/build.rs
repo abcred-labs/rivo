@@ -26,12 +26,11 @@ fn main() {
     };
     println!("cargo:rustc-env=RIVO_VERSION_DISPLAY={display}");
     println!("cargo:rerun-if-changed=../../../assets/brand/rivo.ico");
-    if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
-        return;
-    }
-
     #[cfg(windows)]
     {
+        if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+            return;
+        }
         let icon_path = std::fs::canonicalize(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/brand/rivo.ico"),
         )
