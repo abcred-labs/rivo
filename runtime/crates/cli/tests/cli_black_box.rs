@@ -3388,10 +3388,8 @@ fn e2e_cli_sessions_migrate_yes_creates_backup_and_preserves_history() {
         .filter_map(Result::ok)
         .map(|entry| entry.path())
         .find(|path| {
-            path.file_name()
-                .unwrap()
-                .to_string_lossy()
-                .starts_with("rivo-schema-17-backup-")
+            let name = path.file_name().unwrap().to_string_lossy();
+            name.starts_with("rivo-schema-17-backup-") && name.ends_with(".db")
         })
         .expect("automatic migration backup");
     assert_eq!(
