@@ -579,29 +579,36 @@ pub fn server_spki_sha256(material: &ServerTlsMaterial) -> Result<String, Server
 
 impl ServerTlsMaterial {
     pub fn build_config(self) -> Result<rustls::ServerConfig, ServerError> {
-        // reqwest may enable aws-lc while this LAN listener uses ring; pin a deterministic
-        // provider once for the process rather than relying on Cargo feature selection.
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let mut roots = rustls::RootCertStore::empty();
         for certificate in self.client_ca_certificates {
             roots
                 .add(certificate)
                 .map_err(|_| ServerError::InvalidRequest)?;
         }
-        let verifier = rustls::server::WebPkiClientVerifier::builder(Arc::new(roots))
-            // Card 与 CSR pairing 必须可匿名读取；task API 在 HTTP boundary 再强制 mTLS。
-            .allow_unauthenticated()
-            .build()
-            .map_err(|_| ServerError::InvalidRequest)?;
-        rustls::ServerConfig::builder()
+        let verifier = rustls::server::WebPkiClientVerifier::builder_with_provider(
+            Arc::new(roots),
+            Arc::clone(&provider),
+        )
+        // Card 与 CSR pairing 必须可匿名读取；task API 在 HTTP boundary 再强制 mTLS。
+        .allow_unauthenticated()
+        .build()
+        .map_err(|_| ServerError::InvalidRequest)?;
+        rustls::ServerConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .map_err(|_| ServerError::InvalidRequest)?
             .with_client_cert_verifier(verifier)
             .with_single_cert(self.certificate_chain, self.private_key)
             .map_err(|_| ServerError::InvalidRequest)
     }
 
     pub fn build_config_without_client_auth(self) -> Result<rustls::ServerConfig, ServerError> {
-        let _ = rustls::crypto::ring::default_provider().install_default();
-        rustls::ServerConfig::builder()
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+        rustls::ServerConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .map_err(|_| ServerError::InvalidRequest)?
             .with_no_client_auth()
             .with_single_cert(self.certificate_chain, self.private_key)
             .map_err(|_| ServerError::InvalidRequest)
@@ -611,8 +618,11 @@ impl ServerTlsMaterial {
     /// only. The ordinary mTLS listener retains its existing compatibility
     /// policy above.
     pub fn build_psk_config(self) -> Result<rustls::ServerConfig, ServerError> {
-        let _ = rustls::crypto::ring::default_provider().install_default();
-        rustls::ServerConfig::builder_with_protocol_versions(&[&rustls::version::TLS13])
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+        rustls::ServerConfig::builder_with_provider(provider)
+            .with_protocol_versions(&[&rustls::version::TLS13])
+            .map_err(|_| ServerError::InvalidRequest)?
             .with_no_client_auth()
             .with_single_cert(self.certificate_chain, self.private_key)
             .map_err(|_| ServerError::InvalidRequest)
@@ -2497,10 +2507,13 @@ mod tests {
         };
 
         let server_config = material.build_psk_config().unwrap();
-        let client_config =
-            rustls::ClientConfig::builder_with_protocol_versions(&[&rustls::version::TLS12])
-                .with_root_certificates(rustls::RootCertStore::empty())
-                .with_no_client_auth();
+        let client_config = rustls::ClientConfig::builder_with_provider(Arc::new(
+            rustls::crypto::aws_lc_rs::default_provider(),
+        ))
+        .with_protocol_versions(&[&rustls::version::TLS12])
+        .unwrap()
+        .with_root_certificates(rustls::RootCertStore::empty())
+        .with_no_client_auth();
         let server_name = rustls::pki_types::ServerName::try_from("10.0.0.12").unwrap();
         let mut client =
             rustls::ClientConnection::new(Arc::new(client_config), server_name).unwrap();

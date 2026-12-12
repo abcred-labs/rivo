@@ -446,7 +446,8 @@ mod tests {
     async fn https_fixture(
         package: Vec<u8>,
     ) -> (String, reqwest::Client, tokio::task::JoinHandle<()>) {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+        let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
         let ca_key = KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).unwrap();
         let mut ca_params = CertificateParams::default();
         ca_params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
@@ -460,7 +461,9 @@ mod tests {
             .unwrap()
             .signed_by(&server_key, &ca, &ca_key)
             .unwrap();
-        let tls = rustls::ServerConfig::builder()
+        let tls = rustls::ServerConfig::builder_with_provider(provider)
+            .with_safe_default_protocol_versions()
+            .unwrap()
             .with_no_client_auth()
             .with_single_cert(
                 vec![server.der().clone()],

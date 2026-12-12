@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "generator": "cargo-about 0.9.2",
-  "cargo_lock_sha256": "3c19eb2d075f67a2a7f2122a6717cdb91f70bcc2e31b621decf93830279e65b9",
+  "cargo_lock_sha256": "a7bd3fa54f302a0fbb64fd46849982b0093a62a9053045ec0a88d457af571db4",
   "targets": [
     "x86_64-pc-windows-msvc",
     "x86_64-unknown-linux-gnu",
@@ -39,21 +39,8 @@
       "source": "https://crates.io/api/v1/crates/aead/0.5.2/download"
     },
     {
-      "name": "ahash",
-      "version": "0.8.12",
-      "license_expression": "MIT OR Apache-2.0",
-      "selected_licenses": [
-        "MIT"
-      ],
-      "authors": [
-        "Tom Kaitchuck <Tom.Kaitchuck@gmail.com>"
-      ],
-      "repository": "https://github.com/tkaitchuck/ahash",
-      "source": "https://crates.io/api/v1/crates/ahash/0.8.12/download"
-    },
-    {
       "name": "aho-corasick",
-      "version": "1.1.4",
+      "version": "1.1.5",
       "license_expression": "Unlicense OR MIT",
       "selected_licenses": [
         "MIT"
@@ -62,11 +49,11 @@
         "Andrew Gallant <jamslam@gmail.com>"
       ],
       "repository": "https://github.com/BurntSushi/aho-corasick",
-      "source": "https://crates.io/api/v1/crates/aho-corasick/1.1.4/download"
+      "source": "https://crates.io/api/v1/crates/aho-corasick/1.1.5/download"
     },
     {
       "name": "allocator-api2",
-      "version": "0.2.21",
+      "version": "0.2.22",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -75,22 +62,22 @@
         "Zakarum <zaq.dev@icloud.com>"
       ],
       "repository": "https://github.com/zakarumych/allocator-api2",
-      "source": "https://crates.io/api/v1/crates/allocator-api2/0.2.21/download"
+      "source": "https://crates.io/api/v1/crates/allocator-api2/0.2.22/download"
     },
     {
       "name": "anstyle",
-      "version": "1.0.14",
+      "version": "1.0.15",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rust-cli/anstyle.git",
-      "source": "https://crates.io/api/v1/crates/anstyle/1.0.14/download"
+      "source": "https://crates.io/api/v1/crates/anstyle/1.0.15/download"
     },
     {
       "name": "anyhow",
-      "version": "1.0.103",
+      "version": "1.0.105",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -99,11 +86,11 @@
         "David Tolnay <dtolnay@gmail.com>"
       ],
       "repository": "https://github.com/dtolnay/anyhow",
-      "source": "https://crates.io/api/v1/crates/anyhow/1.0.103/download"
+      "source": "https://crates.io/api/v1/crates/anyhow/1.0.105/download"
     },
     {
       "name": "arrayvec",
-      "version": "0.7.8",
+      "version": "0.7.9",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -112,7 +99,7 @@
         "bluss"
       ],
       "repository": "https://github.com/bluss/arrayvec",
-      "source": "https://crates.io/api/v1/crates/arrayvec/0.7.8/download"
+      "source": "https://crates.io/api/v1/crates/arrayvec/0.7.9/download"
     },
     {
       "name": "asn1-rs",
@@ -207,7 +194,7 @@
     },
     {
       "name": "async-trait",
-      "version": "0.1.89",
+      "version": "0.1.92",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -216,7 +203,7 @@
         "David Tolnay <dtolnay@gmail.com>"
       ],
       "repository": "https://github.com/dtolnay/async-trait",
-      "source": "https://crates.io/api/v1/crates/async-trait/0.1.89/download"
+      "source": "https://crates.io/api/v1/crates/async-trait/0.1.92/download"
     },
     {
       "name": "atomic-waker",
@@ -247,7 +234,7 @@
     },
     {
       "name": "aws-lc-rs",
-      "version": "1.18.2",
+      "version": "1.20.0",
       "license_expression": "ISC AND (Apache-2.0 OR ISC)",
       "selected_licenses": [
         "ISC"
@@ -256,11 +243,11 @@
         "AWS-LibCrypto"
       ],
       "repository": "https://github.com/aws/aws-lc-rs",
-      "source": "https://crates.io/api/v1/crates/aws-lc-rs/1.18.2/download"
+      "source": "https://crates.io/api/v1/crates/aws-lc-rs/1.20.0/download"
     },
     {
       "name": "aws-lc-sys",
-      "version": "0.46.0",
+      "version": "0.48.0",
       "license_expression": "ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0)",
       "selected_licenses": [
         "Apache-2.0",
@@ -272,11 +259,11 @@
         "AWS-LC"
       ],
       "repository": "https://github.com/aws/aws-lc-rs",
-      "source": "https://crates.io/api/v1/crates/aws-lc-sys/0.46.0/download"
+      "source": "https://crates.io/api/v1/crates/aws-lc-sys/0.48.0/download"
     },
     {
       "name": "base16ct",
-      "version": "0.2.0",
+      "version": "1.0.0",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -284,8 +271,8 @@
       "authors": [
         "RustCrypto Developers"
       ],
-      "repository": "https://github.com/RustCrypto/formats/tree/master/base16ct",
-      "source": "https://crates.io/api/v1/crates/base16ct/0.2.0/download"
+      "repository": "https://github.com/RustCrypto/formats",
+      "source": "https://crates.io/api/v1/crates/base16ct/1.0.0/download"
     },
     {
       "name": "base64",
@@ -341,7 +328,7 @@
     },
     {
       "name": "bitflags",
-      "version": "2.13.1",
+      "version": "2.13.2",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -350,7 +337,7 @@
         "The Rust Project Developers"
       ],
       "repository": "https://github.com/bitflags/bitflags",
-      "source": "https://crates.io/api/v1/crates/bitflags/2.13.1/download"
+      "source": "https://crates.io/api/v1/crates/bitflags/2.13.2/download"
     },
     {
       "name": "block-buffer",
@@ -367,7 +354,7 @@
     },
     {
       "name": "block-buffer",
-      "version": "0.12.1",
+      "version": "0.12.2",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -376,11 +363,11 @@
         "RustCrypto Developers"
       ],
       "repository": "https://github.com/RustCrypto/utils",
-      "source": "https://crates.io/api/v1/crates/block-buffer/0.12.1/download"
+      "source": "https://crates.io/api/v1/crates/block-buffer/0.12.2/download"
     },
     {
       "name": "bumpalo",
-      "version": "3.20.3",
+      "version": "3.20.4",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -389,11 +376,11 @@
         "Nick Fitzgerald <fitzgen@gmail.com>"
       ],
       "repository": "https://github.com/fitzgen/bumpalo",
-      "source": "https://crates.io/api/v1/crates/bumpalo/3.20.3/download"
+      "source": "https://crates.io/api/v1/crates/bumpalo/3.20.4/download"
     },
     {
       "name": "byteorder",
-      "version": "1.5.0",
+      "version": "1.5.1",
       "license_expression": "Unlicense OR MIT",
       "selected_licenses": [
         "MIT"
@@ -402,11 +389,11 @@
         "Andrew Gallant <jamslam@gmail.com>"
       ],
       "repository": "https://github.com/BurntSushi/byteorder",
-      "source": "https://crates.io/api/v1/crates/byteorder/1.5.0/download"
+      "source": "https://crates.io/api/v1/crates/byteorder/1.5.1/download"
     },
     {
       "name": "bytes",
-      "version": "1.12.1",
+      "version": "1.12.2",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -416,7 +403,7 @@
         "Sean McArthur <sean@seanmonstar.com>"
       ],
       "repository": "https://github.com/tokio-rs/bytes",
-      "source": "https://crates.io/api/v1/crates/bytes/1.12.1/download"
+      "source": "https://crates.io/api/v1/crates/bytes/1.12.2/download"
     },
     {
       "name": "castaway",
@@ -433,20 +420,18 @@
     },
     {
       "name": "cc",
-      "version": "1.2.67",
+      "version": "1.14.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
-      "authors": [
-        "Alex Crichton <alex@alexcrichton.com>"
-      ],
+      "authors": [],
       "repository": "https://github.com/rust-lang/cc-rs",
-      "source": "https://crates.io/api/v1/crates/cc/1.2.67/download"
+      "source": "https://crates.io/api/v1/crates/cc/1.14.0/download"
     },
     {
       "name": "cfg-if",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -455,7 +440,7 @@
         "Alex Crichton <alex@alexcrichton.com>"
       ],
       "repository": "https://github.com/rust-lang/cfg-if",
-      "source": "https://crates.io/api/v1/crates/cfg-if/1.0.4/download"
+      "source": "https://crates.io/api/v1/crates/cfg-if/1.0.5/download"
     },
     {
       "name": "cfg_aliases",
@@ -472,7 +457,7 @@
     },
     {
       "name": "cfg_aliases",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -481,7 +466,7 @@
         "Zicklag <zicklag@katharostech.com>"
       ],
       "repository": "https://github.com/katharostech/cfg_aliases",
-      "source": "https://crates.io/api/v1/crates/cfg_aliases/0.2.1/download"
+      "source": "https://crates.io/api/v1/crates/cfg_aliases/0.2.2/download"
     },
     {
       "name": "chacha20",
@@ -524,47 +509,47 @@
     },
     {
       "name": "clap",
-      "version": "4.6.2",
+      "version": "4.6.10",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/clap-rs/clap",
-      "source": "https://crates.io/api/v1/crates/clap/4.6.2/download"
+      "source": "https://crates.io/api/v1/crates/clap/4.6.10/download"
     },
     {
       "name": "clap_builder",
-      "version": "4.6.2",
+      "version": "4.6.10",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/clap-rs/clap",
-      "source": "https://crates.io/api/v1/crates/clap_builder/4.6.2/download"
+      "source": "https://crates.io/api/v1/crates/clap_builder/4.6.10/download"
     },
     {
       "name": "clap_derive",
-      "version": "4.6.1",
+      "version": "4.6.9",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/clap-rs/clap",
-      "source": "https://crates.io/api/v1/crates/clap_derive/4.6.1/download"
+      "source": "https://crates.io/api/v1/crates/clap_derive/4.6.9/download"
     },
     {
       "name": "clap_lex",
-      "version": "1.1.0",
+      "version": "1.1.2",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/clap-rs/clap",
-      "source": "https://crates.io/api/v1/crates/clap_lex/1.1.0/download"
+      "source": "https://crates.io/api/v1/crates/clap_lex/1.1.2/download"
     },
     {
       "name": "cmake",
@@ -622,7 +607,7 @@
     },
     {
       "name": "const-oid",
-      "version": "0.10.2",
+      "version": "0.10.3",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -631,20 +616,20 @@
         "RustCrypto Developers"
       ],
       "repository": "https://github.com/RustCrypto/formats",
-      "source": "https://crates.io/api/v1/crates/const-oid/0.10.2/download"
+      "source": "https://crates.io/api/v1/crates/const-oid/0.10.3/download"
     },
     {
-      "name": "const-oid",
-      "version": "0.9.6",
-      "license_expression": "Apache-2.0 OR MIT",
+      "name": "constant_time_eq",
+      "version": "0.6.2",
+      "license_expression": "CC0-1.0 OR MIT-0 OR Apache-2.0",
       "selected_licenses": [
-        "MIT"
+        "Apache-2.0"
       ],
       "authors": [
-        "RustCrypto Developers"
+        "Cesar Eduardo Barros <cesarb@cesarb.eti.br>"
       ],
-      "repository": "https://github.com/RustCrypto/formats/tree/master/const-oid",
-      "source": "https://crates.io/api/v1/crates/const-oid/0.9.6/download"
+      "repository": "https://codeberg.org/cesarb/constant_time_eq",
+      "source": "https://crates.io/api/v1/crates/constant_time_eq/0.6.2/download"
     },
     {
       "name": "convert_case",
@@ -658,6 +643,19 @@
       ],
       "repository": "https://github.com/rutrum/convert-case",
       "source": "https://crates.io/api/v1/crates/convert_case/0.10.0/download"
+    },
+    {
+      "name": "cpubits",
+      "version": "0.1.1",
+      "license_expression": "MIT OR Apache-2.0",
+      "selected_licenses": [
+        "MIT"
+      ],
+      "authors": [
+        "RustCrypto Developers"
+      ],
+      "repository": "https://github.com/RustCrypto/utils",
+      "source": "https://crates.io/api/v1/crates/cpubits/0.1.1/download"
     },
     {
       "name": "cpufeatures",
@@ -674,7 +672,7 @@
     },
     {
       "name": "cpufeatures",
-      "version": "0.3.0",
+      "version": "0.3.2",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -683,11 +681,11 @@
         "RustCrypto Developers"
       ],
       "repository": "https://github.com/RustCrypto/utils",
-      "source": "https://crates.io/api/v1/crates/cpufeatures/0.3.0/download"
+      "source": "https://crates.io/api/v1/crates/cpufeatures/0.3.2/download"
     },
     {
       "name": "crc32fast",
-      "version": "1.5.2",
+      "version": "1.5.6",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -697,7 +695,7 @@
         "Alex Crichton <alex@alexcrichton.com>"
       ],
       "repository": "https://github.com/srijs/rust-crc32fast",
-      "source": "https://crates.io/api/v1/crates/crc32fast/1.5.2/download"
+      "source": "https://crates.io/api/v1/crates/crc32fast/1.5.6/download"
     },
     {
       "name": "critical-section",
@@ -712,14 +710,14 @@
     },
     {
       "name": "crossbeam-utils",
-      "version": "0.8.22",
+      "version": "0.8.23",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/crossbeam-rs/crossbeam",
-      "source": "https://crates.io/api/v1/crates/crossbeam-utils/0.8.22/download"
+      "source": "https://crates.io/api/v1/crates/crossbeam-utils/0.8.23/download"
     },
     {
       "name": "crossterm",
@@ -749,7 +747,7 @@
     },
     {
       "name": "crypto-bigint",
-      "version": "0.5.5",
+      "version": "0.7.12",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -758,7 +756,7 @@
         "RustCrypto Developers"
       ],
       "repository": "https://github.com/RustCrypto/crypto-bigint",
-      "source": "https://crates.io/api/v1/crates/crypto-bigint/0.5.5/download"
+      "source": "https://crates.io/api/v1/crates/crypto-bigint/0.7.12/download"
     },
     {
       "name": "crypto-common",
@@ -788,7 +786,7 @@
     },
     {
       "name": "ctutils",
-      "version": "0.4.3",
+      "version": "0.4.9",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -797,7 +795,7 @@
         "RustCrypto Developers"
       ],
       "repository": "https://github.com/RustCrypto/utils",
-      "source": "https://crates.io/api/v1/crates/ctutils/0.4.3/download"
+      "source": "https://crates.io/api/v1/crates/ctutils/0.4.9/download"
     },
     {
       "name": "darling",
@@ -840,16 +838,14 @@
     },
     {
       "name": "data-encoding",
-      "version": "2.11.0",
+      "version": "2.11.1",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
       ],
-      "authors": [
-        "Julien Cretin <git@ia0.eu>"
-      ],
+      "authors": [],
       "repository": "https://github.com/ia0/data-encoding",
-      "source": "https://crates.io/api/v1/crates/data-encoding/2.11.0/download"
+      "source": "https://crates.io/api/v1/crates/data-encoding/2.11.1/download"
     },
     {
       "name": "dbus",
@@ -866,7 +862,7 @@
     },
     {
       "name": "dbus-secret-service",
-      "version": "4.1.0",
+      "version": "4.2.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -874,12 +870,12 @@
       "authors": [
         "Daniel Brotsky <dev@brotsky.com>"
       ],
-      "repository": "https://github.com/brotskydotcom/dbus-secret-service.git",
-      "source": "https://crates.io/api/v1/crates/dbus-secret-service/4.1.0/download"
+      "repository": "https://github.com/open-source-cooperative/dbus-secret-service.git",
+      "source": "https://crates.io/api/v1/crates/dbus-secret-service/4.2.0/download"
     },
     {
       "name": "der",
-      "version": "0.7.10",
+      "version": "0.8.3",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -887,8 +883,8 @@
       "authors": [
         "RustCrypto Developers"
       ],
-      "repository": "https://github.com/RustCrypto/formats/tree/master/der",
-      "source": "https://crates.io/api/v1/crates/der/0.7.10/download"
+      "repository": "https://github.com/RustCrypto/formats",
+      "source": "https://crates.io/api/v1/crates/der/0.8.3/download"
     },
     {
       "name": "der-parser",
@@ -918,7 +914,7 @@
     },
     {
       "name": "deranged",
-      "version": "0.5.8",
+      "version": "0.5.9",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -927,7 +923,7 @@
         "Jacob Pratt <jacob@jhpratt.dev>"
       ],
       "repository": "https://github.com/jhpratt/deranged",
-      "source": "https://crates.io/api/v1/crates/deranged/0.5.8/download"
+      "source": "https://crates.io/api/v1/crates/deranged/0.5.9/download"
     },
     {
       "name": "derive_more",
@@ -1009,7 +1005,7 @@
     },
     {
       "name": "displaydoc",
-      "version": "0.2.6",
+      "version": "0.2.7",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -1018,7 +1014,7 @@
         "Jane Lusby <jlusby@yaah.dev>"
       ],
       "repository": "https://github.com/yaahc/displaydoc",
-      "source": "https://crates.io/api/v1/crates/displaydoc/0.2.6/download"
+      "source": "https://crates.io/api/v1/crates/displaydoc/0.2.7/download"
     },
     {
       "name": "document-features",
@@ -1062,7 +1058,7 @@
     },
     {
       "name": "ecdsa",
-      "version": "0.16.9",
+      "version": "0.17.1",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -1070,23 +1066,23 @@
       "authors": [
         "RustCrypto Developers"
       ],
-      "repository": "https://github.com/RustCrypto/signatures/tree/master/ecdsa",
-      "source": "https://crates.io/api/v1/crates/ecdsa/0.16.9/download"
+      "repository": "https://github.com/RustCrypto/signatures",
+      "source": "https://crates.io/api/v1/crates/ecdsa/0.17.1/download"
     },
     {
       "name": "either",
-      "version": "1.16.0",
+      "version": "1.19.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rayon-rs/either",
-      "source": "https://crates.io/api/v1/crates/either/1.16.0/download"
+      "source": "https://crates.io/api/v1/crates/either/1.19.0/download"
     },
     {
       "name": "elliptic-curve",
-      "version": "0.13.8",
+      "version": "0.14.3",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -1094,23 +1090,23 @@
       "authors": [
         "RustCrypto Developers"
       ],
-      "repository": "https://github.com/RustCrypto/traits/tree/master/elliptic-curve",
-      "source": "https://crates.io/api/v1/crates/elliptic-curve/0.13.8/download"
+      "repository": "https://github.com/RustCrypto/traits",
+      "source": "https://crates.io/api/v1/crates/elliptic-curve/0.14.3/download"
     },
     {
       "name": "equivalent",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/indexmap-rs/equivalent",
-      "source": "https://crates.io/api/v1/crates/equivalent/1.0.2/download"
+      "source": "https://crates.io/api/v1/crates/equivalent/1.0.3/download"
     },
     {
       "name": "errno",
-      "version": "0.3.14",
+      "version": "0.3.15",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -1120,7 +1116,7 @@
         "Dan Gohman <dev@sunfishcode.online>"
       ],
       "repository": "https://github.com/lambda-fairy/rust-errno",
-      "source": "https://crates.io/api/v1/crates/errno/0.3.14/download"
+      "source": "https://crates.io/api/v1/crates/errno/0.3.15/download"
     },
     {
       "name": "fallible-iterator",
@@ -1150,7 +1146,7 @@
     },
     {
       "name": "fastrand",
-      "version": "2.4.1",
+      "version": "2.5.0",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -1159,7 +1155,7 @@
         "Stjepan Glavina <stjepang@gmail.com>"
       ],
       "repository": "https://github.com/smol-rs/fastrand",
-      "source": "https://crates.io/api/v1/crates/fastrand/2.4.1/download"
+      "source": "https://crates.io/api/v1/crates/fastrand/2.5.0/download"
     },
     {
       "name": "fdeflate",
@@ -1176,7 +1172,7 @@
     },
     {
       "name": "ff",
-      "version": "0.13.1",
+      "version": "0.14.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -1186,7 +1182,7 @@
         "Jack Grigg <thestr4d@gmail.com>"
       ],
       "repository": "https://github.com/zkcrypto/ff",
-      "source": "https://crates.io/api/v1/crates/ff/0.13.1/download"
+      "source": "https://crates.io/api/v1/crates/ff/0.14.0/download"
     },
     {
       "name": "filedescriptor",
@@ -1203,7 +1199,7 @@
     },
     {
       "name": "filetime",
-      "version": "0.2.29",
+      "version": "0.2.30",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -1212,22 +1208,22 @@
         "Alex Crichton <alex@alexcrichton.com>"
       ],
       "repository": "https://github.com/alexcrichton/filetime",
-      "source": "https://crates.io/api/v1/crates/filetime/0.2.29/download"
+      "source": "https://crates.io/api/v1/crates/filetime/0.2.30/download"
     },
     {
       "name": "find-msvc-tools",
-      "version": "0.1.9",
+      "version": "0.1.18",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rust-lang/cc-rs",
-      "source": "https://crates.io/api/v1/crates/find-msvc-tools/0.1.9/download"
+      "source": "https://crates.io/api/v1/crates/find-msvc-tools/0.1.18/download"
     },
     {
       "name": "flate2",
-      "version": "1.1.10",
+      "version": "1.1.11",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -1237,7 +1233,7 @@
         "Josh Triplett <josh@joshtriplett.org>"
       ],
       "repository": "https://github.com/rust-lang/flate2-rs",
-      "source": "https://crates.io/api/v1/crates/flate2/1.1.10/download"
+      "source": "https://crates.io/api/v1/crates/flate2/1.1.11/download"
     },
     {
       "name": "fluent-bundle",
@@ -1312,7 +1308,7 @@
     },
     {
       "name": "form_urlencoded",
-      "version": "1.2.2",
+      "version": "1.2.3",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -1321,7 +1317,7 @@
         "The rust-url developers"
       ],
       "repository": "https://github.com/servo/rust-url",
-      "source": "https://crates.io/api/v1/crates/form_urlencoded/1.2.2/download"
+      "source": "https://crates.io/api/v1/crates/form_urlencoded/1.2.3/download"
     },
     {
       "name": "fs2",
@@ -1337,116 +1333,103 @@
       "source": "https://crates.io/api/v1/crates/fs2/0.4.3/download"
     },
     {
-      "name": "fs_extra",
-      "version": "1.3.0",
-      "license_expression": "MIT",
-      "selected_licenses": [
-        "MIT"
-      ],
-      "authors": [
-        "Denis Kurilenko <webdesus@gmail.com>"
-      ],
-      "repository": "https://github.com/webdesus/fs_extra",
-      "source": "https://crates.io/api/v1/crates/fs_extra/1.3.0/download"
-    },
-    {
       "name": "futures",
-      "version": "0.3.32",
+      "version": "0.3.34",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rust-lang/futures-rs",
-      "source": "https://crates.io/api/v1/crates/futures/0.3.32/download"
+      "source": "https://crates.io/api/v1/crates/futures/0.3.34/download"
     },
     {
       "name": "futures-channel",
-      "version": "0.3.32",
+      "version": "0.3.34",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rust-lang/futures-rs",
-      "source": "https://crates.io/api/v1/crates/futures-channel/0.3.32/download"
+      "source": "https://crates.io/api/v1/crates/futures-channel/0.3.34/download"
     },
     {
       "name": "futures-core",
-      "version": "0.3.32",
+      "version": "0.3.34",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rust-lang/futures-rs",
-      "source": "https://crates.io/api/v1/crates/futures-core/0.3.32/download"
+      "source": "https://crates.io/api/v1/crates/futures-core/0.3.34/download"
     },
     {
       "name": "futures-executor",
-      "version": "0.3.32",
+      "version": "0.3.34",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rust-lang/futures-rs",
-      "source": "https://crates.io/api/v1/crates/futures-executor/0.3.32/download"
+      "source": "https://crates.io/api/v1/crates/futures-executor/0.3.34/download"
     },
     {
       "name": "futures-io",
-      "version": "0.3.32",
+      "version": "0.3.34",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rust-lang/futures-rs",
-      "source": "https://crates.io/api/v1/crates/futures-io/0.3.32/download"
+      "source": "https://crates.io/api/v1/crates/futures-io/0.3.34/download"
     },
     {
       "name": "futures-macro",
-      "version": "0.3.32",
+      "version": "0.3.34",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rust-lang/futures-rs",
-      "source": "https://crates.io/api/v1/crates/futures-macro/0.3.32/download"
+      "source": "https://crates.io/api/v1/crates/futures-macro/0.3.34/download"
     },
     {
       "name": "futures-sink",
-      "version": "0.3.32",
+      "version": "0.3.34",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rust-lang/futures-rs",
-      "source": "https://crates.io/api/v1/crates/futures-sink/0.3.32/download"
+      "source": "https://crates.io/api/v1/crates/futures-sink/0.3.34/download"
     },
     {
       "name": "futures-task",
-      "version": "0.3.32",
+      "version": "0.3.34",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rust-lang/futures-rs",
-      "source": "https://crates.io/api/v1/crates/futures-task/0.3.32/download"
+      "source": "https://crates.io/api/v1/crates/futures-task/0.3.34/download"
     },
     {
       "name": "futures-util",
-      "version": "0.3.32",
+      "version": "0.3.34",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rust-lang/futures-rs",
-      "source": "https://crates.io/api/v1/crates/futures-util/0.3.32/download"
+      "source": "https://crates.io/api/v1/crates/futures-util/0.3.34/download"
     },
     {
       "name": "generic-array",
@@ -1490,7 +1473,7 @@
     },
     {
       "name": "getrandom",
-      "version": "0.4.3",
+      "version": "0.4.4",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -1499,11 +1482,11 @@
         "The Rand Project Developers"
       ],
       "repository": "https://github.com/rust-random/getrandom",
-      "source": "https://crates.io/api/v1/crates/getrandom/0.4.3/download"
+      "source": "https://crates.io/api/v1/crates/getrandom/0.4.4/download"
     },
     {
       "name": "group",
-      "version": "0.13.0",
+      "version": "0.14.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -1513,44 +1496,29 @@
         "Jack Grigg <jack@z.cash>"
       ],
       "repository": "https://github.com/zkcrypto/group",
-      "source": "https://crates.io/api/v1/crates/group/0.13.0/download"
+      "source": "https://crates.io/api/v1/crates/group/0.14.0/download"
     },
     {
       "name": "hashbrown",
-      "version": "0.14.5",
-      "license_expression": "MIT OR Apache-2.0",
-      "selected_licenses": [
-        "MIT"
-      ],
-      "authors": [
-        "Amanieu d'Antras <amanieu@gmail.com>"
-      ],
-      "repository": "https://github.com/rust-lang/hashbrown",
-      "source": "https://crates.io/api/v1/crates/hashbrown/0.14.5/download"
-    },
-    {
-      "name": "hashbrown",
-      "version": "0.17.1",
+      "version": "0.17.2",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rust-lang/hashbrown",
-      "source": "https://crates.io/api/v1/crates/hashbrown/0.17.1/download"
+      "source": "https://crates.io/api/v1/crates/hashbrown/0.17.2/download"
     },
     {
       "name": "hashlink",
-      "version": "0.9.1",
+      "version": "0.12.3",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
-      "authors": [
-        "kyren <kerriganw@gmail.com>"
-      ],
-      "repository": "https://github.com/kyren/hashlink",
-      "source": "https://crates.io/api/v1/crates/hashlink/0.9.1/download"
+      "authors": [],
+      "repository": "https://github.com/djc/hashlink",
+      "source": "https://crates.io/api/v1/crates/hashlink/0.12.3/download"
     },
     {
       "name": "heck",
@@ -1578,19 +1546,6 @@
     },
     {
       "name": "hkdf",
-      "version": "0.12.4",
-      "license_expression": "MIT OR Apache-2.0",
-      "selected_licenses": [
-        "MIT"
-      ],
-      "authors": [
-        "RustCrypto Developers"
-      ],
-      "repository": "https://github.com/RustCrypto/KDFs/",
-      "source": "https://crates.io/api/v1/crates/hkdf/0.12.4/download"
-    },
-    {
-      "name": "hkdf",
       "version": "0.13.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
@@ -1601,19 +1556,6 @@
       ],
       "repository": "https://github.com/RustCrypto/KDFs/",
       "source": "https://crates.io/api/v1/crates/hkdf/0.13.0/download"
-    },
-    {
-      "name": "hmac",
-      "version": "0.12.1",
-      "license_expression": "MIT OR Apache-2.0",
-      "selected_licenses": [
-        "MIT"
-      ],
-      "authors": [
-        "RustCrypto Developers"
-      ],
-      "repository": "https://github.com/RustCrypto/MACs",
-      "source": "https://crates.io/api/v1/crates/hmac/0.12.1/download"
     },
     {
       "name": "hmac",
@@ -1630,7 +1572,7 @@
     },
     {
       "name": "http",
-      "version": "1.4.2",
+      "version": "1.6.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -1641,7 +1583,7 @@
         "Sean McArthur <sean@seanmonstar.com>"
       ],
       "repository": "https://github.com/hyperium/http",
-      "source": "https://crates.io/api/v1/crates/http/1.4.2/download"
+      "source": "https://crates.io/api/v1/crates/http/1.6.0/download"
     },
     {
       "name": "http-body",
@@ -1660,7 +1602,7 @@
     },
     {
       "name": "http-body-util",
-      "version": "0.1.4",
+      "version": "0.1.5",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -1671,7 +1613,7 @@
         "Sean McArthur <sean@seanmonstar.com>"
       ],
       "repository": "https://github.com/hyperium/http-body",
-      "source": "https://crates.io/api/v1/crates/http-body-util/0.1.4/download"
+      "source": "https://crates.io/api/v1/crates/http-body-util/0.1.5/download"
     },
     {
       "name": "httparse",
@@ -1701,7 +1643,7 @@
     },
     {
       "name": "hybrid-array",
-      "version": "0.4.15",
+      "version": "0.4.16",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -1710,11 +1652,11 @@
         "RustCrypto Developers"
       ],
       "repository": "https://github.com/RustCrypto/hybrid-array",
-      "source": "https://crates.io/api/v1/crates/hybrid-array/0.4.15/download"
+      "source": "https://crates.io/api/v1/crates/hybrid-array/0.4.16/download"
     },
     {
       "name": "hyper",
-      "version": "1.10.1",
+      "version": "1.13.1",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -1723,22 +1665,22 @@
         "Sean McArthur <sean@seanmonstar.com>"
       ],
       "repository": "https://github.com/hyperium/hyper",
-      "source": "https://crates.io/api/v1/crates/hyper/1.10.1/download"
+      "source": "https://crates.io/api/v1/crates/hyper/1.13.1/download"
     },
     {
       "name": "hyper-rustls",
-      "version": "0.27.9",
+      "version": "0.27.10",
       "license_expression": "Apache-2.0 OR ISC OR MIT",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rustls/hyper-rustls",
-      "source": "https://crates.io/api/v1/crates/hyper-rustls/0.27.9/download"
+      "source": "https://crates.io/api/v1/crates/hyper-rustls/0.27.10/download"
     },
     {
       "name": "hyper-util",
-      "version": "0.1.20",
+      "version": "0.1.22",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -1747,11 +1689,11 @@
         "Sean McArthur <sean@seanmonstar.com>"
       ],
       "repository": "https://github.com/hyperium/hyper-util",
-      "source": "https://crates.io/api/v1/crates/hyper-util/0.1.20/download"
+      "source": "https://crates.io/api/v1/crates/hyper-util/0.1.22/download"
     },
     {
       "name": "icu_collections",
-      "version": "2.2.0",
+      "version": "2.4.0",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -1760,11 +1702,11 @@
         "The ICU4X Project Developers"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/icu_collections/2.2.0/download"
+      "source": "https://crates.io/api/v1/crates/icu_collections/2.4.0/download"
     },
     {
       "name": "icu_locale_core",
-      "version": "2.2.0",
+      "version": "2.4.0",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -1773,11 +1715,11 @@
         "The ICU4X Project Developers"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/icu_locale_core/2.2.0/download"
+      "source": "https://crates.io/api/v1/crates/icu_locale_core/2.4.0/download"
     },
     {
       "name": "icu_normalizer",
-      "version": "2.2.0",
+      "version": "2.4.0",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -1786,11 +1728,11 @@
         "The ICU4X Project Developers"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/icu_normalizer/2.2.0/download"
+      "source": "https://crates.io/api/v1/crates/icu_normalizer/2.4.0/download"
     },
     {
       "name": "icu_normalizer_data",
-      "version": "2.2.0",
+      "version": "2.4.0",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -1799,11 +1741,11 @@
         "The ICU4X Project Developers"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/icu_normalizer_data/2.2.0/download"
+      "source": "https://crates.io/api/v1/crates/icu_normalizer_data/2.4.0/download"
     },
     {
       "name": "icu_properties",
-      "version": "2.2.0",
+      "version": "2.4.0",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -1812,11 +1754,11 @@
         "The ICU4X Project Developers"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/icu_properties/2.2.0/download"
+      "source": "https://crates.io/api/v1/crates/icu_properties/2.4.0/download"
     },
     {
       "name": "icu_properties_data",
-      "version": "2.2.0",
+      "version": "2.4.0",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -1825,11 +1767,11 @@
         "The ICU4X Project Developers"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/icu_properties_data/2.2.0/download"
+      "source": "https://crates.io/api/v1/crates/icu_properties_data/2.4.0/download"
     },
     {
       "name": "icu_provider",
-      "version": "2.2.0",
+      "version": "2.4.0",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -1838,7 +1780,7 @@
         "The ICU4X Project Developers"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/icu_provider/2.2.0/download"
+      "source": "https://crates.io/api/v1/crates/icu_provider/2.4.0/download"
     },
     {
       "name": "ident_case",
@@ -1895,14 +1837,14 @@
     },
     {
       "name": "indexmap",
-      "version": "2.14.0",
+      "version": "2.15.0",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/indexmap-rs/indexmap",
-      "source": "https://crates.io/api/v1/crates/indexmap/2.14.0/download"
+      "source": "https://crates.io/api/v1/crates/indexmap/2.15.0/download"
     },
     {
       "name": "indoc",
@@ -1976,7 +1918,7 @@
     },
     {
       "name": "ipnet",
-      "version": "2.12.0",
+      "version": "2.12.3",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -1985,7 +1927,7 @@
         "Kris Price <kris@krisprice.nz>"
       ],
       "repository": "https://github.com/krisprice/ipnet",
-      "source": "https://crates.io/api/v1/crates/ipnet/2.12.0/download"
+      "source": "https://crates.io/api/v1/crates/ipnet/2.12.3/download"
     },
     {
       "name": "itertools",
@@ -2002,7 +1944,7 @@
     },
     {
       "name": "itoa",
-      "version": "1.0.18",
+      "version": "1.0.19",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -2011,7 +1953,7 @@
         "David Tolnay <dtolnay@gmail.com>"
       ],
       "repository": "https://github.com/dtolnay/itoa",
-      "source": "https://crates.io/api/v1/crates/itoa/1.0.18/download"
+      "source": "https://crates.io/api/v1/crates/itoa/1.0.19/download"
     },
     {
       "name": "jobserver",
@@ -2056,7 +1998,7 @@
     },
     {
       "name": "lazy_static",
-      "version": "1.5.0",
+      "version": "1.5.1",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -2065,20 +2007,18 @@
         "Marvin Löbel <loebel.marvin@gmail.com>"
       ],
       "repository": "https://github.com/rust-lang-nursery/lazy-static.rs",
-      "source": "https://crates.io/api/v1/crates/lazy_static/1.5.0/download"
+      "source": "https://crates.io/api/v1/crates/lazy_static/1.5.1/download"
     },
     {
       "name": "libc",
-      "version": "0.2.186",
+      "version": "0.2.191",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
-      "authors": [
-        "The Rust Project Developers"
-      ],
+      "authors": [],
       "repository": "https://github.com/rust-lang/libc",
-      "source": "https://crates.io/api/v1/crates/libc/0.2.186/download"
+      "source": "https://crates.io/api/v1/crates/libc/0.2.191/download"
     },
     {
       "name": "libdbus-sys",
@@ -2095,7 +2035,7 @@
     },
     {
       "name": "libsqlite3-sys",
-      "version": "0.30.1",
+      "version": "0.41.0",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -2104,7 +2044,7 @@
         "The rusqlite developers"
       ],
       "repository": "https://github.com/rusqlite/rusqlite",
-      "source": "https://crates.io/api/v1/crates/libsqlite3-sys/0.30.1/download"
+      "source": "https://crates.io/api/v1/crates/libsqlite3-sys/0.41.0/download"
     },
     {
       "name": "line-clipping",
@@ -2134,7 +2074,7 @@
     },
     {
       "name": "litemap",
-      "version": "0.8.2",
+      "version": "0.8.3",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -2143,11 +2083,11 @@
         "The ICU4X Project Developers"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/litemap/0.8.2/download"
+      "source": "https://crates.io/api/v1/crates/litemap/0.8.3/download"
     },
     {
       "name": "litrs",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -2156,7 +2096,7 @@
         "Lukas Kalbertodt <lukas.kalbertodt@gmail.com>"
       ],
       "repository": "https://github.com/LukasKalbertodt/litrs",
-      "source": "https://crates.io/api/v1/crates/litrs/1.0.1/download"
+      "source": "https://crates.io/api/v1/crates/litrs/1.1.0/download"
     },
     {
       "name": "lock_api",
@@ -2173,7 +2113,7 @@
     },
     {
       "name": "log",
-      "version": "0.4.33",
+      "version": "0.4.35",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -2182,7 +2122,7 @@
         "The Rust Project Developers"
       ],
       "repository": "https://github.com/rust-lang/log",
-      "source": "https://crates.io/api/v1/crates/log/0.4.33/download"
+      "source": "https://crates.io/api/v1/crates/log/0.4.35/download"
     },
     {
       "name": "lru",
@@ -2212,7 +2152,7 @@
     },
     {
       "name": "memchr",
-      "version": "2.8.3",
+      "version": "2.8.4",
       "license_expression": "Unlicense OR MIT",
       "selected_licenses": [
         "MIT"
@@ -2222,11 +2162,11 @@
         "bluss"
       ],
       "repository": "https://github.com/BurntSushi/memchr",
-      "source": "https://crates.io/api/v1/crates/memchr/2.8.3/download"
+      "source": "https://crates.io/api/v1/crates/memchr/2.8.4/download"
     },
     {
       "name": "mime",
-      "version": "0.3.17",
+      "version": "0.3.18",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -2235,7 +2175,7 @@
         "Sean McArthur <sean@seanmonstar.com>"
       ],
       "repository": "https://github.com/hyperium/mime",
-      "source": "https://crates.io/api/v1/crates/mime/0.3.17/download"
+      "source": "https://crates.io/api/v1/crates/mime/0.3.18/download"
     },
     {
       "name": "mime_guess",
@@ -2295,7 +2235,7 @@
     },
     {
       "name": "mio",
-      "version": "1.2.2",
+      "version": "1.2.6",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -2306,7 +2246,7 @@
         "Tokio Contributors <team@tokio.rs>"
       ],
       "repository": "https://github.com/tokio-rs/mio",
-      "source": "https://crates.io/api/v1/crates/mio/1.2.2/download"
+      "source": "https://crates.io/api/v1/crates/mio/1.2.6/download"
     },
     {
       "name": "nix",
@@ -2323,14 +2263,14 @@
     },
     {
       "name": "nix",
-      "version": "0.31.3",
+      "version": "0.32.0",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/nix-rust/nix",
-      "source": "https://crates.io/api/v1/crates/nix/0.31.3/download"
+      "source": "https://crates.io/api/v1/crates/nix/0.32.0/download"
     },
     {
       "name": "nom",
@@ -2373,7 +2313,7 @@
     },
     {
       "name": "num-integer",
-      "version": "0.1.46",
+      "version": "0.1.47",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -2382,7 +2322,7 @@
         "The Rust Project Developers"
       ],
       "repository": "https://github.com/rust-num/num-integer",
-      "source": "https://crates.io/api/v1/crates/num-integer/0.1.46/download"
+      "source": "https://crates.io/api/v1/crates/num-integer/0.1.47/download"
     },
     {
       "name": "num-traits",
@@ -2477,7 +2417,7 @@
     },
     {
       "name": "p256",
-      "version": "0.13.2",
+      "version": "0.14.0",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -2485,8 +2425,8 @@
       "authors": [
         "RustCrypto Developers"
       ],
-      "repository": "https://github.com/RustCrypto/elliptic-curves/tree/master/p256",
-      "source": "https://crates.io/api/v1/crates/p256/0.13.2/download"
+      "repository": "https://github.com/RustCrypto/elliptic-curves",
+      "source": "https://crates.io/api/v1/crates/p256/0.14.0/download"
     },
     {
       "name": "parking_lot",
@@ -2529,7 +2469,7 @@
     },
     {
       "name": "pem-rfc7468",
-      "version": "0.7.0",
+      "version": "1.0.0",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -2537,8 +2477,8 @@
       "authors": [
         "RustCrypto Developers"
       ],
-      "repository": "https://github.com/RustCrypto/formats/tree/master/pem-rfc7468",
-      "source": "https://crates.io/api/v1/crates/pem-rfc7468/0.7.0/download"
+      "repository": "https://github.com/RustCrypto/formats",
+      "source": "https://crates.io/api/v1/crates/pem-rfc7468/1.0.0/download"
     },
     {
       "name": "percent-encoding",
@@ -2555,18 +2495,18 @@
     },
     {
       "name": "pin-project-lite",
-      "version": "0.2.17",
+      "version": "0.2.19",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/taiki-e/pin-project-lite",
-      "source": "https://crates.io/api/v1/crates/pin-project-lite/0.2.17/download"
+      "source": "https://crates.io/api/v1/crates/pin-project-lite/0.2.19/download"
     },
     {
       "name": "pkcs8",
-      "version": "0.10.2",
+      "version": "0.11.0",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -2574,12 +2514,12 @@
       "authors": [
         "RustCrypto Developers"
       ],
-      "repository": "https://github.com/RustCrypto/formats/tree/master/pkcs8",
-      "source": "https://crates.io/api/v1/crates/pkcs8/0.10.2/download"
+      "repository": "https://github.com/RustCrypto/formats",
+      "source": "https://crates.io/api/v1/crates/pkcs8/0.11.0/download"
     },
     {
       "name": "pkg-config",
-      "version": "0.3.33",
+      "version": "0.3.34",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -2588,7 +2528,7 @@
         "Alex Crichton <alex@alexcrichton.com>"
       ],
       "repository": "https://github.com/rust-lang/pkg-config-rs",
-      "source": "https://crates.io/api/v1/crates/pkg-config/0.3.33/download"
+      "source": "https://crates.io/api/v1/crates/pkg-config/0.3.34/download"
     },
     {
       "name": "png",
@@ -2644,7 +2584,7 @@
     },
     {
       "name": "potential_utf",
-      "version": "0.1.5",
+      "version": "0.1.6",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -2653,11 +2593,11 @@
         "The ICU4X Project Developers"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/potential_utf/0.1.5/download"
+      "source": "https://crates.io/api/v1/crates/potential_utf/0.1.6/download"
     },
     {
       "name": "powerfmt",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -2666,7 +2606,7 @@
         "Jacob Pratt <jacob@jhpratt.dev>"
       ],
       "repository": "https://github.com/jhpratt/powerfmt",
-      "source": "https://crates.io/api/v1/crates/powerfmt/0.2.0/download"
+      "source": "https://crates.io/api/v1/crates/powerfmt/0.2.1/download"
     },
     {
       "name": "ppv-lite86",
@@ -2682,8 +2622,8 @@
       "source": "https://crates.io/api/v1/crates/ppv-lite86/0.2.21/download"
     },
     {
-      "name": "primeorder",
-      "version": "0.13.6",
+      "name": "primefield",
+      "version": "0.14.0",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -2691,12 +2631,25 @@
       "authors": [
         "RustCrypto Developers"
       ],
-      "repository": "https://github.com/RustCrypto/elliptic-curves/tree/master/primeorder",
-      "source": "https://crates.io/api/v1/crates/primeorder/0.13.6/download"
+      "repository": "https://github.com/RustCrypto/elliptic-curves",
+      "source": "https://crates.io/api/v1/crates/primefield/0.14.0/download"
+    },
+    {
+      "name": "primeorder",
+      "version": "0.14.0",
+      "license_expression": "Apache-2.0 OR MIT",
+      "selected_licenses": [
+        "MIT"
+      ],
+      "authors": [
+        "RustCrypto Developers"
+      ],
+      "repository": "https://github.com/RustCrypto/elliptic-curves",
+      "source": "https://crates.io/api/v1/crates/primeorder/0.14.0/download"
     },
     {
       "name": "proc-macro2",
-      "version": "1.0.106",
+      "version": "1.0.107",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -2706,11 +2659,11 @@
         "Alex Crichton <alex@alexcrichton.com>"
       ],
       "repository": "https://github.com/dtolnay/proc-macro2",
-      "source": "https://crates.io/api/v1/crates/proc-macro2/1.0.106/download"
+      "source": "https://crates.io/api/v1/crates/proc-macro2/1.0.107/download"
     },
     {
       "name": "quote",
-      "version": "1.0.46",
+      "version": "1.0.47",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -2719,7 +2672,7 @@
         "David Tolnay <dtolnay@gmail.com>"
       ],
       "repository": "https://github.com/dtolnay/quote",
-      "source": "https://crates.io/api/v1/crates/quote/1.0.46/download"
+      "source": "https://crates.io/api/v1/crates/quote/1.0.47/download"
     },
     {
       "name": "rand",
@@ -2749,6 +2702,19 @@
       ],
       "repository": "https://github.com/rust-random/rand",
       "source": "https://crates.io/api/v1/crates/rand_chacha/0.9.0/download"
+    },
+    {
+      "name": "rand_core",
+      "version": "0.10.1",
+      "license_expression": "MIT OR Apache-2.0",
+      "selected_licenses": [
+        "MIT"
+      ],
+      "authors": [
+        "The Rand Project Developers"
+      ],
+      "repository": "https://github.com/rust-random/rand_core",
+      "source": "https://crates.io/api/v1/crates/rand_core/0.10.1/download"
     },
     {
       "name": "rand_core",
@@ -2860,7 +2826,7 @@
     },
     {
       "name": "regex",
-      "version": "1.13.1",
+      "version": "1.13.2",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -2870,11 +2836,11 @@
         "Andrew Gallant <jamslam@gmail.com>"
       ],
       "repository": "https://github.com/rust-lang/regex",
-      "source": "https://crates.io/api/v1/crates/regex/1.13.1/download"
+      "source": "https://crates.io/api/v1/crates/regex/1.13.2/download"
     },
     {
       "name": "regex-automata",
-      "version": "0.4.16",
+      "version": "0.4.19",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -2884,11 +2850,11 @@
         "Andrew Gallant <jamslam@gmail.com>"
       ],
       "repository": "https://github.com/rust-lang/regex",
-      "source": "https://crates.io/api/v1/crates/regex-automata/0.4.16/download"
+      "source": "https://crates.io/api/v1/crates/regex-automata/0.4.19/download"
     },
     {
       "name": "regex-syntax",
-      "version": "0.8.11",
+      "version": "0.8.12",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -2898,7 +2864,7 @@
         "Andrew Gallant <jamslam@gmail.com>"
       ],
       "repository": "https://github.com/rust-lang/regex",
-      "source": "https://crates.io/api/v1/crates/regex-syntax/0.8.11/download"
+      "source": "https://crates.io/api/v1/crates/regex-syntax/0.8.12/download"
     },
     {
       "name": "reqwest",
@@ -2915,7 +2881,7 @@
     },
     {
       "name": "rfc6979",
-      "version": "0.4.0",
+      "version": "0.6.0",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -2923,8 +2889,8 @@
       "authors": [
         "RustCrypto Developers"
       ],
-      "repository": "https://github.com/RustCrypto/signatures/tree/master/rfc6979",
-      "source": "https://crates.io/api/v1/crates/rfc6979/0.4.0/download"
+      "repository": "https://github.com/RustCrypto/signatures",
+      "source": "https://crates.io/api/v1/crates/rfc6979/0.6.0/download"
     },
     {
       "name": "ring",
@@ -2940,7 +2906,7 @@
     },
     {
       "name": "rpassword",
-      "version": "7.5.4",
+      "version": "7.5.5",
       "license_expression": "Apache-2.0",
       "selected_licenses": [
         "Apache-2.0"
@@ -2949,11 +2915,11 @@
         "Conrad Kleinespel <conradk@conradk.com>"
       ],
       "repository": "https://github.com/conradkleinespel/rpassword",
-      "source": "https://crates.io/api/v1/crates/rpassword/7.5.4/download"
+      "source": "https://crates.io/api/v1/crates/rpassword/7.5.5/download"
     },
     {
       "name": "rtoolbox",
-      "version": "0.0.5",
+      "version": "0.0.6",
       "license_expression": "Apache-2.0",
       "selected_licenses": [
         "Apache-2.0"
@@ -2962,11 +2928,11 @@
         "Conrad Kleinespel <conradk@conradk.com>"
       ],
       "repository": "https://github.com/conradkleinespel/rtoolbox",
-      "source": "https://crates.io/api/v1/crates/rtoolbox/0.0.5/download"
+      "source": "https://crates.io/api/v1/crates/rtoolbox/0.0.6/download"
     },
     {
       "name": "rusqlite",
-      "version": "0.32.1",
+      "version": "0.44.0",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -2975,11 +2941,11 @@
         "The rusqlite developers"
       ],
       "repository": "https://github.com/rusqlite/rusqlite",
-      "source": "https://crates.io/api/v1/crates/rusqlite/0.32.1/download"
+      "source": "https://crates.io/api/v1/crates/rusqlite/0.44.0/download"
     },
     {
       "name": "rustc-hash",
-      "version": "2.1.3",
+      "version": "2.1.4",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -2988,7 +2954,7 @@
         "The Rust Project Developers"
       ],
       "repository": "https://github.com/rust-lang/rustc-hash",
-      "source": "https://crates.io/api/v1/crates/rustc-hash/2.1.3/download"
+      "source": "https://crates.io/api/v1/crates/rustc-hash/2.1.4/download"
     },
     {
       "name": "rustc_version",
@@ -3016,7 +2982,7 @@
     },
     {
       "name": "rustix",
-      "version": "1.1.4",
+      "version": "1.1.6",
       "license_expression": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -3026,40 +2992,40 @@
         "Jakub Konka <kubkon@jakubkonka.com>"
       ],
       "repository": "https://github.com/bytecodealliance/rustix",
-      "source": "https://crates.io/api/v1/crates/rustix/1.1.4/download"
+      "source": "https://crates.io/api/v1/crates/rustix/1.1.6/download"
     },
     {
       "name": "rustls",
-      "version": "0.23.46",
+      "version": "0.23.49",
       "license_expression": "Apache-2.0 OR ISC OR MIT",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rustls/rustls",
-      "source": "https://crates.io/api/v1/crates/rustls/0.23.46/download"
+      "source": "https://crates.io/api/v1/crates/rustls/0.23.49/download"
     },
     {
       "name": "rustls-pki-types",
-      "version": "1.15.0",
+      "version": "1.16.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rustls/pki-types",
-      "source": "https://crates.io/api/v1/crates/rustls-pki-types/1.15.0/download"
+      "source": "https://crates.io/api/v1/crates/rustls-pki-types/1.16.0/download"
     },
     {
       "name": "rustls-webpki",
-      "version": "0.103.16",
+      "version": "0.103.17",
       "license_expression": "ISC",
       "selected_licenses": [
         "ISC"
       ],
       "authors": [],
       "repository": "https://github.com/rustls/webpki",
-      "source": "https://crates.io/api/v1/crates/rustls-webpki/0.103.16/download"
+      "source": "https://crates.io/api/v1/crates/rustls-webpki/0.103.17/download"
     },
     {
       "name": "rustversion",
@@ -3102,7 +3068,7 @@
     },
     {
       "name": "sec1",
-      "version": "0.7.3",
+      "version": "0.8.1",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -3110,8 +3076,8 @@
       "authors": [
         "RustCrypto Developers"
       ],
-      "repository": "https://github.com/RustCrypto/formats/tree/master/sec1",
-      "source": "https://crates.io/api/v1/crates/sec1/0.7.3/download"
+      "repository": "https://github.com/RustCrypto/formats",
+      "source": "https://crates.io/api/v1/crates/sec1/0.8.1/download"
     },
     {
       "name": "self_cell",
@@ -3141,7 +3107,7 @@
     },
     {
       "name": "serde",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -3151,11 +3117,11 @@
         "David Tolnay <dtolnay@gmail.com>"
       ],
       "repository": "https://github.com/serde-rs/serde",
-      "source": "https://crates.io/api/v1/crates/serde/1.0.229/download"
+      "source": "https://crates.io/api/v1/crates/serde/1.0.230/download"
     },
     {
       "name": "serde_core",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -3165,11 +3131,11 @@
         "David Tolnay <dtolnay@gmail.com>"
       ],
       "repository": "https://github.com/serde-rs/serde",
-      "source": "https://crates.io/api/v1/crates/serde_core/1.0.229/download"
+      "source": "https://crates.io/api/v1/crates/serde_core/1.0.230/download"
     },
     {
       "name": "serde_derive",
-      "version": "1.0.229",
+      "version": "1.0.230",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -3179,32 +3145,29 @@
         "David Tolnay <dtolnay@gmail.com>"
       ],
       "repository": "https://github.com/serde-rs/serde",
-      "source": "https://crates.io/api/v1/crates/serde_derive/1.0.229/download"
+      "source": "https://crates.io/api/v1/crates/serde_derive/1.0.230/download"
     },
     {
       "name": "serde_json",
-      "version": "1.0.150",
+      "version": "1.0.157",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
-      "authors": [
-        "Erick Tryzelaar <erick.tryzelaar@gmail.com>",
-        "David Tolnay <dtolnay@gmail.com>"
-      ],
+      "authors": [],
       "repository": "https://github.com/serde-rs/json",
-      "source": "https://crates.io/api/v1/crates/serde_json/1.0.150/download"
+      "source": "https://crates.io/api/v1/crates/serde_json/1.0.157/download"
     },
     {
       "name": "serde_spanned",
-      "version": "1.1.1",
+      "version": "1.1.3",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/toml-rs/toml",
-      "source": "https://crates.io/api/v1/crates/serde_spanned/1.1.1/download"
+      "source": "https://crates.io/api/v1/crates/serde_spanned/1.1.3/download"
     },
     {
       "name": "serde_urlencoded",
@@ -3221,14 +3184,14 @@
     },
     {
       "name": "serial2",
-      "version": "0.2.38",
+      "version": "0.2.40",
       "license_expression": "BSD-2-Clause OR Apache-2.0",
       "selected_licenses": [
         "Apache-2.0"
       ],
       "authors": [],
       "repository": "https://github.com/de-vri-es/serial2-rs",
-      "source": "https://crates.io/api/v1/crates/serial2/0.2.38/download"
+      "source": "https://crates.io/api/v1/crates/serial2/0.2.40/download"
     },
     {
       "name": "sha1",
@@ -3245,7 +3208,7 @@
     },
     {
       "name": "sha2",
-      "version": "0.10.9",
+      "version": "0.11.3",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -3254,20 +3217,7 @@
         "RustCrypto Developers"
       ],
       "repository": "https://github.com/RustCrypto/hashes",
-      "source": "https://crates.io/api/v1/crates/sha2/0.10.9/download"
-    },
-    {
-      "name": "sha2",
-      "version": "0.11.1",
-      "license_expression": "MIT OR Apache-2.0",
-      "selected_licenses": [
-        "MIT"
-      ],
-      "authors": [
-        "RustCrypto Developers"
-      ],
-      "repository": "https://github.com/RustCrypto/hashes",
-      "source": "https://crates.io/api/v1/crates/sha2/0.11.1/download"
+      "source": "https://crates.io/api/v1/crates/sha2/0.11.3/download"
     },
     {
       "name": "shared_library",
@@ -3343,7 +3293,7 @@
     },
     {
       "name": "signal-hook-registry",
-      "version": "1.4.8",
+      "version": "1.4.9",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -3353,11 +3303,11 @@
         "Masaki Hara <ackie.h.gmai@gmail.com>"
       ],
       "repository": "https://github.com/vorner/signal-hook",
-      "source": "https://crates.io/api/v1/crates/signal-hook-registry/1.4.8/download"
+      "source": "https://crates.io/api/v1/crates/signal-hook-registry/1.4.9/download"
     },
     {
       "name": "signature",
-      "version": "2.2.0",
+      "version": "3.0.0",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -3365,8 +3315,8 @@
       "authors": [
         "RustCrypto Developers"
       ],
-      "repository": "https://github.com/RustCrypto/traits/tree/master/signature",
-      "source": "https://crates.io/api/v1/crates/signature/2.2.0/download"
+      "repository": "https://github.com/RustCrypto/traits",
+      "source": "https://crates.io/api/v1/crates/signature/3.0.0/download"
     },
     {
       "name": "simd-adler32",
@@ -3396,7 +3346,7 @@
     },
     {
       "name": "smallvec",
-      "version": "1.15.2",
+      "version": "1.16.6",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -3404,8 +3354,8 @@
       "authors": [
         "The Servo Project Developers"
       ],
-      "repository": "https://github.com/servo/rust-smallvec",
-      "source": "https://crates.io/api/v1/crates/smallvec/1.15.2/download"
+      "repository": "https://github.com/smallvec/smallvec",
+      "source": "https://crates.io/api/v1/crates/smallvec/1.16.6/download"
     },
     {
       "name": "socket2",
@@ -3423,7 +3373,7 @@
     },
     {
       "name": "socket2",
-      "version": "0.6.5",
+      "version": "0.6.7",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -3433,7 +3383,7 @@
         "Thomas de Zeeuw <thomasdezeeuw@gmail.com>"
       ],
       "repository": "https://github.com/rust-lang/socket2",
-      "source": "https://crates.io/api/v1/crates/socket2/0.6.5/download"
+      "source": "https://crates.io/api/v1/crates/socket2/0.6.7/download"
     },
     {
       "name": "spin",
@@ -3452,7 +3402,7 @@
     },
     {
       "name": "spki",
-      "version": "0.7.3",
+      "version": "0.8.1",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -3460,8 +3410,8 @@
       "authors": [
         "RustCrypto Developers"
       ],
-      "repository": "https://github.com/RustCrypto/formats/tree/master/spki",
-      "source": "https://crates.io/api/v1/crates/spki/0.7.3/download"
+      "repository": "https://github.com/RustCrypto/formats",
+      "source": "https://crates.io/api/v1/crates/spki/0.8.1/download"
     },
     {
       "name": "stable_deref_trait",
@@ -3558,7 +3508,7 @@
     },
     {
       "name": "syn",
-      "version": "3.0.9",
+      "version": "3.0.10",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -3567,11 +3517,11 @@
         "David Tolnay <dtolnay@gmail.com>"
       ],
       "repository": "https://github.com/dtolnay/syn",
-      "source": "https://crates.io/api/v1/crates/syn/3.0.9/download"
+      "source": "https://crates.io/api/v1/crates/syn/3.0.10/download"
     },
     {
       "name": "sync_wrapper",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "license_expression": "Apache-2.0",
       "selected_licenses": [
         "Apache-2.0"
@@ -3580,7 +3530,7 @@
         "Actyx AG <developer@actyx.io>"
       ],
       "repository": "https://github.com/Actyx/sync_wrapper",
-      "source": "https://crates.io/api/v1/crates/sync_wrapper/1.0.2/download"
+      "source": "https://crates.io/api/v1/crates/sync_wrapper/1.0.3/download"
     },
     {
       "name": "synstructure",
@@ -3594,6 +3544,19 @@
       ],
       "repository": "https://github.com/mystor/synstructure",
       "source": "https://crates.io/api/v1/crates/synstructure/0.13.2/download"
+    },
+    {
+      "name": "synstructure",
+      "version": "0.14.0",
+      "license_expression": "MIT",
+      "selected_licenses": [
+        "MIT"
+      ],
+      "authors": [
+        "Nika Layzell <nika@thelayzells.com>"
+      ],
+      "repository": "https://github.com/mystor/synstructure",
+      "source": "https://crates.io/api/v1/crates/synstructure/0.14.0/download"
     },
     {
       "name": "tar",
@@ -3678,7 +3641,7 @@
     },
     {
       "name": "time",
-      "version": "0.3.54",
+      "version": "0.3.55",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -3688,7 +3651,7 @@
         "Time contributors"
       ],
       "repository": "https://github.com/time-rs/time",
-      "source": "https://crates.io/api/v1/crates/time/0.3.54/download"
+      "source": "https://crates.io/api/v1/crates/time/0.3.55/download"
     },
     {
       "name": "time-core",
@@ -3720,7 +3683,7 @@
     },
     {
       "name": "tinystr",
-      "version": "0.8.3",
+      "version": "0.8.5",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -3729,11 +3692,11 @@
         "The ICU4X Project Developers"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/tinystr/0.8.3/download"
+      "source": "https://crates.io/api/v1/crates/tinystr/0.8.5/download"
     },
     {
       "name": "tokio",
-      "version": "1.52.3",
+      "version": "1.54.2",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -3742,11 +3705,11 @@
         "Tokio Contributors <team@tokio.rs>"
       ],
       "repository": "https://github.com/tokio-rs/tokio",
-      "source": "https://crates.io/api/v1/crates/tokio/1.52.3/download"
+      "source": "https://crates.io/api/v1/crates/tokio/1.54.2/download"
     },
     {
       "name": "tokio-macros",
-      "version": "2.7.0",
+      "version": "2.7.2",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -3755,18 +3718,18 @@
         "Tokio Contributors <team@tokio.rs>"
       ],
       "repository": "https://github.com/tokio-rs/tokio",
-      "source": "https://crates.io/api/v1/crates/tokio-macros/2.7.0/download"
+      "source": "https://crates.io/api/v1/crates/tokio-macros/2.7.2/download"
     },
     {
       "name": "tokio-rustls",
-      "version": "0.26.4",
+      "version": "0.26.6",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/rustls/tokio-rustls",
-      "source": "https://crates.io/api/v1/crates/tokio-rustls/0.26.4/download"
+      "source": "https://crates.io/api/v1/crates/tokio-rustls/0.26.6/download"
     },
     {
       "name": "tokio-tungstenite",
@@ -3784,7 +3747,7 @@
     },
     {
       "name": "tokio-util",
-      "version": "0.7.18",
+      "version": "0.7.20",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -3793,7 +3756,7 @@
         "Tokio Contributors <team@tokio.rs>"
       ],
       "repository": "https://github.com/tokio-rs/tokio",
-      "source": "https://crates.io/api/v1/crates/tokio-util/0.7.18/download"
+      "source": "https://crates.io/api/v1/crates/tokio-util/0.7.20/download"
     },
     {
       "name": "toml",
@@ -3808,14 +3771,14 @@
     },
     {
       "name": "toml",
-      "version": "1.1.3+spec-1.1.0",
+      "version": "1.2.3+spec-1.1.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/toml-rs/toml",
-      "source": "https://crates.io/api/v1/crates/toml/1.1.3+spec-1.1.0/download"
+      "source": "https://crates.io/api/v1/crates/toml/1.2.3+spec-1.1.0/download"
     },
     {
       "name": "toml_datetime",
@@ -3830,36 +3793,36 @@
     },
     {
       "name": "toml_datetime",
-      "version": "1.1.1+spec-1.1.0",
+      "version": "1.1.3+spec-1.1.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/toml-rs/toml",
-      "source": "https://crates.io/api/v1/crates/toml_datetime/1.1.1+spec-1.1.0/download"
+      "source": "https://crates.io/api/v1/crates/toml_datetime/1.1.3+spec-1.1.0/download"
     },
     {
       "name": "toml_parser",
-      "version": "1.1.2+spec-1.1.0",
+      "version": "1.1.7+spec-1.1.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/toml-rs/toml",
-      "source": "https://crates.io/api/v1/crates/toml_parser/1.1.2+spec-1.1.0/download"
+      "source": "https://crates.io/api/v1/crates/toml_parser/1.1.7+spec-1.1.0/download"
     },
     {
       "name": "toml_writer",
-      "version": "1.1.2+spec-1.1.0",
+      "version": "1.2.0+spec-1.1.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/toml-rs/toml",
-      "source": "https://crates.io/api/v1/crates/toml_writer/1.1.2+spec-1.1.0/download"
+      "source": "https://crates.io/api/v1/crates/toml_writer/1.2.0+spec-1.1.0/download"
     },
     {
       "name": "tower",
@@ -3929,7 +3892,7 @@
     },
     {
       "name": "tracing-core",
-      "version": "0.1.36",
+      "version": "0.1.37",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -3938,7 +3901,7 @@
         "Tokio Contributors <team@tokio.rs>"
       ],
       "repository": "https://github.com/tokio-rs/tracing",
-      "source": "https://crates.io/api/v1/crates/tracing-core/0.1.36/download"
+      "source": "https://crates.io/api/v1/crates/tracing-core/0.1.37/download"
     },
     {
       "name": "try-lock",
@@ -3982,7 +3945,7 @@
     },
     {
       "name": "typed-path",
-      "version": "0.12.3",
+      "version": "0.13.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -3991,7 +3954,7 @@
         "Chip Senkbeil <chip@senkbeil.org>"
       ],
       "repository": "https://github.com/chipsenkbeil/typed-path",
-      "source": "https://crates.io/api/v1/crates/typed-path/0.12.3/download"
+      "source": "https://crates.io/api/v1/crates/typed-path/0.13.0/download"
     },
     {
       "name": "typenum",
@@ -4032,7 +3995,7 @@
     },
     {
       "name": "unicase",
-      "version": "2.9.0",
+      "version": "2.10.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -4041,11 +4004,11 @@
         "Sean McArthur <sean@seanmonstar.com>"
       ],
       "repository": "https://github.com/seanmonstar/unicase",
-      "source": "https://crates.io/api/v1/crates/unicase/2.9.0/download"
+      "source": "https://crates.io/api/v1/crates/unicase/2.10.0/download"
     },
     {
       "name": "unicode-ident",
-      "version": "1.0.24",
+      "version": "1.0.27",
       "license_expression": "(MIT OR Apache-2.0) AND Unicode-3.0",
       "selected_licenses": [
         "MIT",
@@ -4055,11 +4018,11 @@
         "David Tolnay <dtolnay@gmail.com>"
       ],
       "repository": "https://github.com/dtolnay/unicode-ident",
-      "source": "https://crates.io/api/v1/crates/unicode-ident/1.0.24/download"
+      "source": "https://crates.io/api/v1/crates/unicode-ident/1.0.27/download"
     },
     {
       "name": "unicode-segmentation",
-      "version": "1.13.3",
+      "version": "1.14.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -4069,7 +4032,7 @@
         "Manish Goregaokar <manishsmail@gmail.com>"
       ],
       "repository": "https://github.com/unicode-rs/unicode-segmentation",
-      "source": "https://crates.io/api/v1/crates/unicode-segmentation/1.13.3/download"
+      "source": "https://crates.io/api/v1/crates/unicode-segmentation/1.14.0/download"
     },
     {
       "name": "unicode-truncate",
@@ -4100,7 +4063,7 @@
     },
     {
       "name": "unicode-width",
-      "version": "0.2.2",
+      "version": "0.2.3",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -4110,7 +4073,7 @@
         "Manish Goregaokar <manishsmail@gmail.com>"
       ],
       "repository": "https://github.com/unicode-rs/unicode-width",
-      "source": "https://crates.io/api/v1/crates/unicode-width/0.2.2/download"
+      "source": "https://crates.io/api/v1/crates/unicode-width/0.2.3/download"
     },
     {
       "name": "universal-hash",
@@ -4140,7 +4103,7 @@
     },
     {
       "name": "url",
-      "version": "2.5.8",
+      "version": "2.5.9",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -4149,7 +4112,7 @@
         "The rust-url developers"
       ],
       "repository": "https://github.com/servo/rust-url",
-      "source": "https://crates.io/api/v1/crates/url/2.5.8/download"
+      "source": "https://crates.io/api/v1/crates/url/2.5.9/download"
     },
     {
       "name": "utf-8",
@@ -4166,7 +4129,7 @@
     },
     {
       "name": "utf8_iter",
-      "version": "1.0.4",
+      "version": "1.1.0",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -4175,7 +4138,20 @@
         "Henri Sivonen <hsivonen@hsivonen.fi>"
       ],
       "repository": "https://github.com/hsivonen/utf8_iter",
-      "source": "https://crates.io/api/v1/crates/utf8_iter/1.0.4/download"
+      "source": "https://crates.io/api/v1/crates/utf8_iter/1.1.0/download"
+    },
+    {
+      "name": "utf_types",
+      "version": "1.0.0",
+      "license_expression": "Apache-2.0 OR MIT",
+      "selected_licenses": [
+        "MIT"
+      ],
+      "authors": [
+        "Henri Sivonen <hsivonen@hsivonen.fi>"
+      ],
+      "repository": "https://github.com/hsivonen/utf_types",
+      "source": "https://crates.io/api/v1/crates/utf_types/1.0.0/download"
     },
     {
       "name": "vcpkg",
@@ -4232,7 +4208,7 @@
     },
     {
       "name": "want",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -4241,18 +4217,18 @@
         "Sean McArthur <sean@seanmonstar.com>"
       ],
       "repository": "https://github.com/seanmonstar/want",
-      "source": "https://crates.io/api/v1/crates/want/0.3.1/download"
+      "source": "https://crates.io/api/v1/crates/want/0.3.2/download"
     },
     {
       "name": "webpki-roots",
-      "version": "1.0.10",
+      "version": "1.0.12",
       "license_expression": "CDLA-Permissive-2.0",
       "selected_licenses": [
         "CDLA-Permissive-2.0"
       ],
       "authors": [],
       "repository": "https://github.com/rustls/webpki-roots",
-      "source": "https://crates.io/api/v1/crates/webpki-roots/1.0.10/download"
+      "source": "https://crates.io/api/v1/crates/webpki-roots/1.0.12/download"
     },
     {
       "name": "winapi",
@@ -4335,6 +4311,17 @@
     },
     {
       "name": "windows-link",
+      "version": "0.101.0",
+      "license_expression": "MIT OR Apache-2.0",
+      "selected_licenses": [
+        "MIT"
+      ],
+      "authors": [],
+      "repository": "https://github.com/microsoft/windows-rs",
+      "source": "https://crates.io/api/v1/crates/windows-link/0.101.0/download"
+    },
+    {
+      "name": "windows-link",
       "version": "0.2.1",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
@@ -4376,6 +4363,17 @@
       "authors": [],
       "repository": "https://github.com/microsoft/windows-rs",
       "source": "https://crates.io/api/v1/crates/windows-strings/0.5.1/download"
+    },
+    {
+      "name": "windows-sys",
+      "version": "0.101.0",
+      "license_expression": "MIT OR Apache-2.0",
+      "selected_licenses": [
+        "MIT"
+      ],
+      "authors": [],
+      "repository": "https://github.com/microsoft/windows-rs",
+      "source": "https://crates.io/api/v1/crates/windows-sys/0.101.0/download"
     },
     {
       "name": "windows-sys",
@@ -4575,14 +4573,14 @@
     },
     {
       "name": "winnow",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
       ],
       "authors": [],
       "repository": "https://github.com/winnow-rs/winnow",
-      "source": "https://crates.io/api/v1/crates/winnow/1.0.4/download"
+      "source": "https://crates.io/api/v1/crates/winnow/1.0.5/download"
     },
     {
       "name": "winreg",
@@ -4599,7 +4597,7 @@
     },
     {
       "name": "winresource",
-      "version": "0.1.31",
+      "version": "0.1.34",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -4608,11 +4606,24 @@
         "Max Resch <resch.max@gmail.com>"
       ],
       "repository": "https://github.com/BenjaminRi/winresource",
-      "source": "https://crates.io/api/v1/crates/winresource/0.1.31/download"
+      "source": "https://crates.io/api/v1/crates/winresource/0.1.34/download"
+    },
+    {
+      "name": "wnaf",
+      "version": "0.14.1",
+      "license_expression": "Apache-2.0 OR MIT",
+      "selected_licenses": [
+        "MIT"
+      ],
+      "authors": [
+        "RustCrypto Developers"
+      ],
+      "repository": "https://github.com/RustCrypto/elliptic-curves",
+      "source": "https://crates.io/api/v1/crates/wnaf/0.14.1/download"
     },
     {
       "name": "writeable",
-      "version": "0.6.3",
+      "version": "0.6.4",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -4621,7 +4632,7 @@
         "The ICU4X Project Developers"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/writeable/0.6.3/download"
+      "source": "https://crates.io/api/v1/crates/writeable/0.6.4/download"
     },
     {
       "name": "x509-parser",
@@ -4651,7 +4662,7 @@
     },
     {
       "name": "xattr",
-      "version": "1.6.1",
+      "version": "1.7.0",
       "license_expression": "MIT OR Apache-2.0",
       "selected_licenses": [
         "MIT"
@@ -4660,7 +4671,7 @@
         "Steven Allen <steven@stebalien.com>"
       ],
       "repository": "https://github.com/Stebalien/xattr",
-      "source": "https://crates.io/api/v1/crates/xattr/1.6.1/download"
+      "source": "https://crates.io/api/v1/crates/xattr/1.7.0/download"
     },
     {
       "name": "yasna",
@@ -4677,7 +4688,7 @@
     },
     {
       "name": "yoke",
-      "version": "0.8.3",
+      "version": "0.8.4",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -4686,11 +4697,11 @@
         "Manish Goregaokar <manishsmail@gmail.com>"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/yoke/0.8.3/download"
+      "source": "https://crates.io/api/v1/crates/yoke/0.8.4/download"
     },
     {
       "name": "yoke-derive",
-      "version": "0.8.2",
+      "version": "0.8.4",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -4699,21 +4710,18 @@
         "Manish Goregaokar <manishsmail@gmail.com>"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/yoke-derive/0.8.2/download"
+      "source": "https://crates.io/api/v1/crates/yoke-derive/0.8.4/download"
     },
     {
       "name": "zerocopy",
-      "version": "0.8.54",
+      "version": "0.8.66",
       "license_expression": "BSD-2-Clause OR Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
       ],
-      "authors": [
-        "Joshua Liebow-Feeser <joshlf@google.com>",
-        "Jack Wrenn <jswrenn@amazon.com>"
-      ],
+      "authors": [],
       "repository": "https://github.com/google/zerocopy",
-      "source": "https://crates.io/api/v1/crates/zerocopy/0.8.54/download"
+      "source": "https://crates.io/api/v1/crates/zerocopy/0.8.66/download"
     },
     {
       "name": "zerofrom",
@@ -4730,7 +4738,7 @@
     },
     {
       "name": "zerofrom-derive",
-      "version": "0.1.7",
+      "version": "0.1.8",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -4739,11 +4747,11 @@
         "Manish Goregaokar <manishsmail@gmail.com>"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/zerofrom-derive/0.1.7/download"
+      "source": "https://crates.io/api/v1/crates/zerofrom-derive/0.1.8/download"
     },
     {
       "name": "zeroize",
-      "version": "1.9.0",
+      "version": "1.9.2",
       "license_expression": "Apache-2.0 OR MIT",
       "selected_licenses": [
         "MIT"
@@ -4752,7 +4760,7 @@
         "The RustCrypto Project Developers"
       ],
       "repository": "https://github.com/RustCrypto/utils",
-      "source": "https://crates.io/api/v1/crates/zeroize/1.9.0/download"
+      "source": "https://crates.io/api/v1/crates/zeroize/1.9.2/download"
     },
     {
       "name": "zeroize_derive",
@@ -4769,7 +4777,7 @@
     },
     {
       "name": "zerotrie",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -4778,11 +4786,11 @@
         "The ICU4X Project Developers"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/zerotrie/0.2.4/download"
+      "source": "https://crates.io/api/v1/crates/zerotrie/0.2.5/download"
     },
     {
       "name": "zerovec",
-      "version": "0.11.6",
+      "version": "0.11.9",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -4791,11 +4799,11 @@
         "The ICU4X Project Developers"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/zerovec/0.11.6/download"
+      "source": "https://crates.io/api/v1/crates/zerovec/0.11.9/download"
     },
     {
       "name": "zerovec-derive",
-      "version": "0.11.3",
+      "version": "0.11.7",
       "license_expression": "Unicode-3.0",
       "selected_licenses": [
         "Unicode-3.0"
@@ -4804,11 +4812,11 @@
         "Manish Goregaokar <manishsmail@gmail.com>"
       ],
       "repository": "https://github.com/unicode-org/icu4x",
-      "source": "https://crates.io/api/v1/crates/zerovec-derive/0.11.3/download"
+      "source": "https://crates.io/api/v1/crates/zerovec-derive/0.11.7/download"
     },
     {
       "name": "zip",
-      "version": "9.0.5",
+      "version": "9.9.0",
       "license_expression": "MIT",
       "selected_licenses": [
         "MIT"
@@ -4820,18 +4828,18 @@
         "Chris Hennick <hennickc@amazon.com>"
       ],
       "repository": "https://github.com/zip-rs/zip2",
-      "source": "https://crates.io/api/v1/crates/zip/9.0.5/download"
+      "source": "https://crates.io/api/v1/crates/zip/9.9.0/download"
     },
     {
       "name": "zlib-rs",
-      "version": "0.6.8",
+      "version": "0.6.9",
       "license_expression": "Zlib",
       "selected_licenses": [
         "Zlib"
       ],
       "authors": [],
       "repository": "https://github.com/trifectatechfoundation/zlib-rs",
-      "source": "https://crates.io/api/v1/crates/zlib-rs/0.6.8/download"
+      "source": "https://crates.io/api/v1/crates/zlib-rs/0.6.9/download"
     },
     {
       "name": "zmij",
@@ -4848,14 +4856,14 @@
     },
     {
       "name": "zopfli",
-      "version": "0.8.3",
+      "version": "0.8.4",
       "license_expression": "Apache-2.0",
       "selected_licenses": [
         "Apache-2.0"
       ],
       "authors": [],
       "repository": "https://github.com/zopfli-rs/zopfli",
-      "source": "https://crates.io/api/v1/crates/zopfli/0.8.3/download"
+      "source": "https://crates.io/api/v1/crates/zopfli/0.8.4/download"
     }
   ]
 }

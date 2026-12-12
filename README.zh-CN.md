@@ -75,7 +75,7 @@ cargo run -p rivo -- --version
 cargo run -p rivo -- --help
 ```
 
-先运行 `rustup toolchain install 1.88.0 --profile minimal` 安装最低支持版本检查使用的工具链，再运行确定性质量门禁：
+先运行 `rustup toolchain install 1.89.0 --profile minimal` 安装最低支持版本检查使用的工具链，再运行确定性质量门禁：
 
 ```powershell
 cargo run -p xtask -- check

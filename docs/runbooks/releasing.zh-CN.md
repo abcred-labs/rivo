@@ -4,7 +4,7 @@
 
 ## 1. 发布前质量门
 
-从仓库根目录执行；Rust 工具链由 `rust-toolchain.toml` 固定，Python 需要 3.11+，扩展测试使用 Node.js 22。`xtask check` 是本地一站式门禁，CI 逐步执行等价检查；其最低版本检查还需要 `rustup toolchain install 1.88.0 --profile minimal`。
+从仓库根目录执行；Rust 工具链由 `rust-toolchain.toml` 固定，Python 需要 3.11+，扩展测试使用 Node.js 22。`xtask check` 是本地一站式门禁，CI 逐步执行等价检查；其最低版本检查还需要 `rustup toolchain install 1.89.0 --profile minimal`。
 
 ```text
 cd runtime
@@ -19,7 +19,7 @@ cargo audit --file runtime/Cargo.lock --deny warnings
 python scripts/generate_licenses.py --check
 ```
 
-审计工具安装、允许的许可证及声明再生成步骤见[第三方声明](../../THIRD_PARTY_NOTICES.md)。更新依赖必须同时更新 `licenses/`；归档脚本拒绝与 Cargo.lock 不匹配的声明。CI 在 Windows、Linux、macOS 执行 Rust 与扩展检查，另执行 Rust 1.88 和依赖门禁；Release 复用同一 CI。
+审计工具安装、允许的许可证及声明再生成步骤见[第三方声明](../../THIRD_PARTY_NOTICES.md)。更新依赖必须同时更新 `licenses/`；归档脚本拒绝与 Cargo.lock 不匹配的声明。CI 在 Windows、Linux、macOS 执行 Rust 与扩展检查，另执行 Rust 1.89 和依赖门禁；Release 复用同一 CI。
 
 ## 2. 五个平台的归档验收
 
@@ -52,7 +52,7 @@ Windows 系统集成面向 Windows 11 x64。Linux/macOS 提供通用 CLI/TUI，�
 5. 发布后维护者复核。当前版本和升级协议仅支持三段数字版本，manifest 使用 `stable` 通道；尚未实现独立 prerelease 升级通道。首个 0.x 版本仍须明确实验性能力及限制，不能宣称生产稳定。
 6. 公开后从实际 Release 下载归档和校验文件复核，验证 `rivo upgrade` 的 GitHub 默认地址；如发布后发现问题，撤下有问题版本的 latest 标记并发布修复版本，不改写原构件。
 
-分支保护应要求当前 CI 的五个检查：三种 `Quality (...)`、`Rust 1.88 minimum version`、`Dependency security and licenses`。设置 tag 规则时须允许维护者/Release workflow 创建新版本，同时禁止改写或删除已发布 tag。
+分支保护应要求当前 CI 的五个检查：三种 `Quality (...)`、`Rust 1.89 minimum version`、`Dependency security and licenses`。设置 tag 规则时须允许维护者/Release workflow 创建新版本，同时禁止改写或删除已发布 tag。
 
 ---
 

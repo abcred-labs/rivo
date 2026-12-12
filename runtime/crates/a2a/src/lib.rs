@@ -9,8 +9,9 @@ use base64::Engine as _;
 use p256::ecdh::EphemeralSecret;
 use p256::ecdsa::signature::hazmat::{PrehashSigner, PrehashVerifier};
 use p256::ecdsa::{Signature, SigningKey, VerifyingKey};
+use p256::elliptic_curve::Generate as _;
 use p256::pkcs8::DecodePrivateKey;
-use p256::{EncodedPoint, PublicKey};
+use p256::{PublicKey, Sec1Point};
 use rivo_instance_control::{validate_lan_control, LanControlEnvelope};
 use serde::de::{self, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -1618,8 +1619,8 @@ impl PskTransport {
         }
         let state = session.get_or_insert_with(|| {
             let client_nonce = transcript_nonce();
-            let client_private_key = EphemeralSecret::random(&mut rand_core::OsRng);
-            let client_public_key = EncodedPoint::from(client_private_key.public_key())
+            let client_private_key = EphemeralSecret::generate();
+            let client_public_key = Sec1Point::from(client_private_key.public_key())
                 .to_bytes()
                 .to_vec();
             let bootstrap_key = derive_request_key(
@@ -1964,7 +1965,8 @@ impl PinnedServerVerifier {
         Ok(Self {
             expected_spki_sha256,
             expected_ip,
-            supported: rustls::crypto::ring::default_provider().signature_verification_algorithms,
+            supported: rustls::crypto::aws_lc_rs::default_provider()
+                .signature_verification_algorithms,
         })
     }
 
@@ -2097,11 +2099,15 @@ pub fn build_pinned_mtls_client(
     }
     let private_key = PrivateKeyDer::from_pem_slice(private_key_pem.as_bytes())
         .map_err(|_| A2aError::IdentityStore)?;
-    let mut tls = rustls::ClientConfig::builder()
-        .dangerous()
-        .with_custom_certificate_verifier(Arc::new(verifier))
-        .with_client_auth_cert(certificates, private_key)
-        .map_err(|_| A2aError::IdentityStore)?;
+    let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .map_err(|_| A2aError::Transport)?
+    .dangerous()
+    .with_custom_certificate_verifier(Arc::new(verifier))
+    .with_client_auth_cert(certificates, private_key)
+    .map_err(|_| A2aError::IdentityStore)?;
     tls.alpn_protocols = vec![b"http/1.1".to_vec()];
     reqwest::Client::builder()
         .use_preconfigured_tls(tls)
@@ -2131,12 +2137,16 @@ pub fn build_pinned_tls_client(
     let verifier = PinnedServerVerifier {
         expected_spki_sha256,
         expected_ip: interface_ip(interface_url)?,
-        supported: rustls::crypto::ring::default_provider().signature_verification_algorithms,
+        supported: rustls::crypto::aws_lc_rs::default_provider().signature_verification_algorithms,
     };
-    let mut tls = rustls::ClientConfig::builder()
-        .dangerous()
-        .with_custom_certificate_verifier(Arc::new(verifier))
-        .with_no_client_auth();
+    let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .map_err(|_| A2aError::Transport)?
+    .dangerous()
+    .with_custom_certificate_verifier(Arc::new(verifier))
+    .with_no_client_auth();
     tls.alpn_protocols = vec![b"http/1.1".to_vec()];
     reqwest::Client::builder()
         .use_preconfigured_tls(tls)
@@ -2173,12 +2183,16 @@ pub fn build_pinned_tls_client_for_private_endpoint(
     let verifier = PinnedServerVerifier {
         expected_spki_sha256,
         expected_ip: ip,
-        supported: rustls::crypto::ring::default_provider().signature_verification_algorithms,
+        supported: rustls::crypto::aws_lc_rs::default_provider().signature_verification_algorithms,
     };
-    let mut tls = rustls::ClientConfig::builder()
-        .dangerous()
-        .with_custom_certificate_verifier(Arc::new(verifier))
-        .with_no_client_auth();
+    let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .map_err(|_| A2aError::Transport)?
+    .dangerous()
+    .with_custom_certificate_verifier(Arc::new(verifier))
+    .with_no_client_auth();
     tls.alpn_protocols = vec![b"http/1.1".to_vec()];
     reqwest::Client::builder()
         .use_preconfigured_tls(tls)
@@ -2219,7 +2233,7 @@ pub fn build_pinned_bootstrap_mtls_client_for_private_endpoint(
     let verifier = PinnedServerVerifier {
         expected_spki_sha256,
         expected_ip: ip,
-        supported: rustls::crypto::ring::default_provider().signature_verification_algorithms,
+        supported: rustls::crypto::aws_lc_rs::default_provider().signature_verification_algorithms,
     };
     let private_key_pem = identities.load_secret(identity_ref, "client-p256-key")?;
     let key = rcgen::KeyPair::from_pem(&private_key_pem).map_err(|_| A2aError::IdentityStore)?;
@@ -2233,11 +2247,15 @@ pub fn build_pinned_bootstrap_mtls_client_for_private_endpoint(
         .map_err(|_| A2aError::IdentityStore)?;
     let private_key = PrivateKeyDer::from_pem_slice(private_key_pem.as_bytes())
         .map_err(|_| A2aError::IdentityStore)?;
-    let mut tls = rustls::ClientConfig::builder()
-        .dangerous()
-        .with_custom_certificate_verifier(Arc::new(verifier))
-        .with_client_auth_cert(vec![certificate], private_key)
-        .map_err(|_| A2aError::IdentityStore)?;
+    let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .map_err(|_| A2aError::Transport)?
+    .dangerous()
+    .with_custom_certificate_verifier(Arc::new(verifier))
+    .with_client_auth_cert(vec![certificate], private_key)
+    .map_err(|_| A2aError::IdentityStore)?;
     tls.alpn_protocols = vec![b"http/1.1".to_vec()];
     reqwest::Client::builder()
         .use_preconfigured_tls(tls)
@@ -2275,7 +2293,7 @@ pub fn build_pinned_mtls_client_for_private_endpoint(
     let verifier = PinnedServerVerifier {
         expected_spki_sha256,
         expected_ip: ip,
-        supported: rustls::crypto::ring::default_provider().signature_verification_algorithms,
+        supported: rustls::crypto::aws_lc_rs::default_provider().signature_verification_algorithms,
     };
     let certificate_pem = identities.load_secret(identity_ref, "client-certificate")?;
     let certificates = CertificateDer::pem_slice_iter(certificate_pem.as_bytes())
@@ -2284,11 +2302,15 @@ pub fn build_pinned_mtls_client_for_private_endpoint(
     let private_key_pem = identities.load_secret(identity_ref, "client-p256-key")?;
     let private_key = PrivateKeyDer::from_pem_slice(private_key_pem.as_bytes())
         .map_err(|_| A2aError::IdentityStore)?;
-    let mut tls = rustls::ClientConfig::builder()
-        .dangerous()
-        .with_custom_certificate_verifier(Arc::new(verifier))
-        .with_client_auth_cert(certificates, private_key)
-        .map_err(|_| A2aError::IdentityStore)?;
+    let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(
+        rustls::crypto::aws_lc_rs::default_provider(),
+    ))
+    .with_safe_default_protocol_versions()
+    .map_err(|_| A2aError::Transport)?
+    .dangerous()
+    .with_custom_certificate_verifier(Arc::new(verifier))
+    .with_client_auth_cert(certificates, private_key)
+    .map_err(|_| A2aError::IdentityStore)?;
     tls.alpn_protocols = vec![b"http/1.1".to_vec()];
     reqwest::Client::builder()
         .use_preconfigured_tls(tls)

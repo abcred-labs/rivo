@@ -82,7 +82,7 @@ cargo run -p rivo -- --version
 cargo run -p rivo -- --help
 ```
 
-Install the additional Rust 1.88.0 toolchain with `rustup toolchain install 1.88.0 --profile minimal` to run the MSRV check, then run the deterministic quality gate:
+Install the additional Rust 1.89.0 toolchain with `rustup toolchain install 1.89.0 --profile minimal` to run the MSRV check, then run the deterministic quality gate:
 
 ```powershell
 cargo run -p xtask -- check

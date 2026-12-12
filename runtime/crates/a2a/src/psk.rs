@@ -345,7 +345,8 @@ pub fn open(key: &[u8; 32], sealed: &[u8], aad: &[u8]) -> Result<Vec<u8>, PskErr
 #[cfg(test)]
 mod tests {
     use super::*;
-    use p256::{ecdh::EphemeralSecret, EncodedPoint};
+    use p256::elliptic_curve::Generate as _;
+    use p256::{ecdh::EphemeralSecret, Sec1Point};
 
     #[test]
     fn proof_and_session_key_are_direction_bound() {
@@ -378,10 +379,10 @@ mod tests {
 
     #[test]
     fn ecdh_session_key_binds_both_ephemeral_public_keys() {
-        let client_secret = EphemeralSecret::random(&mut OsRng);
-        let client_public = EncodedPoint::from(client_secret.public_key()).to_bytes();
-        let server_secret = EphemeralSecret::random(&mut OsRng);
-        let server_public = EncodedPoint::from(server_secret.public_key()).to_bytes();
+        let client_secret = EphemeralSecret::generate();
+        let client_public = Sec1Point::from(client_secret.public_key()).to_bytes();
+        let server_secret = EphemeralSecret::generate();
+        let server_public = Sec1Point::from(server_secret.public_key()).to_bytes();
         let parsed_client = PublicKey::from_sec1_bytes(&client_public).unwrap();
         let parsed_server = PublicKey::from_sec1_bytes(&server_public).unwrap();
         let client_shared = client_secret.diffie_hellman(&parsed_server);
@@ -442,8 +443,8 @@ mod tests {
 
     #[test]
     fn handshake_validation_and_replay_guard_are_strict() {
-        let ephemeral_secret = EphemeralSecret::random(&mut OsRng);
-        let ephemeral_key = EncodedPoint::from(ephemeral_secret.public_key()).to_bytes();
+        let ephemeral_secret = EphemeralSecret::generate();
+        let ephemeral_key = Sec1Point::from(ephemeral_secret.public_key()).to_bytes();
         let handshake = PskHandshake {
             version: PSK_PROTOCOL_VERSION.into(),
             role: "client".into(),

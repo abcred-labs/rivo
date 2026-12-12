@@ -58,10 +58,10 @@ python scripts/check_browser_extension.py
 node --test packaging/browser-extension/tests/content-script.test.mjs packaging/browser-extension/tests/service-worker.test.mjs
 ```
 
-The `xtask` gate additionally checks the Rust 1.88 MSRV, A2A protocol fixtures, crate dependency direction, and Markdown links:
+The `xtask` gate additionally checks the Rust 1.89 MSRV, A2A protocol fixtures, crate dependency direction, and Markdown links:
 
 ```text
-rustup toolchain install 1.88.0 --profile minimal
+rustup toolchain install 1.89.0 --profile minimal
 cargo run -p xtask -- check
 ```
 

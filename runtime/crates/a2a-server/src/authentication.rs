@@ -7,8 +7,8 @@ use base64::Engine as _;
 use hyper::body::Incoming;
 use hyper::Request;
 use p256::ecdh::EphemeralSecret;
-use p256::{EncodedPoint, PublicKey};
-use rand_core::OsRng;
+use p256::elliptic_curve::Generate as _;
+use p256::{PublicKey, Sec1Point};
 use rivo_a2a::psk::{
     derive_ecdh_session_key, derive_request_key, derive_session_request_key, proof as psk_proof,
     transcript_nonce, PskEcdhTranscript, PskSecret,
@@ -113,8 +113,8 @@ impl A2aHttpsListener {
                 }
                 seen.push_back(nonce);
             }
-            let server_private_key = EphemeralSecret::random(&mut OsRng);
-            let server_public_key = EncodedPoint::from(server_private_key.public_key())
+            let server_private_key = EphemeralSecret::generate();
+            let server_public_key = Sec1Point::from(server_private_key.public_key())
                 .to_bytes()
                 .to_vec();
             let server_nonce = transcript_nonce();

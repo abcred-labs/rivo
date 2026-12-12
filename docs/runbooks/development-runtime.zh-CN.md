@@ -10,7 +10,7 @@ Esc 撤销字段或关闭面板，Ctrl+Enter 原子应用当前 Session 后续 T
 
 ## 1. 前提与工作目录
 
-需要已安装 Rust 工具链（项目声明的最低版本为 Rust 1.88）。所有 Cargo 命令从仓库的 `runtime/` 目录执行：
+需要已安装 Rust 工具链（项目声明的最低版本为 Rust 1.89）。所有 Cargo 命令从仓库的 `runtime/` 目录执行：
 
 ```powershell
 cd runtime

@@ -21,7 +21,7 @@ cargo audit --file runtime/Cargo.lock --deny warnings
 python scripts/generate_licenses.py --check
 ```
 
-`cargo run -p xtask -- check` is the local one-shot gate; CI runs the equivalent steps individually. The workflow also runs Rust 1.88 MSRV, dependency/license, Linux, Windows and macOS quality jobs. Dependency changes require refreshed `licenses/` output.
+`cargo run -p xtask -- check` is the local one-shot gate; CI runs the equivalent steps individually. The workflow also runs Rust 1.89 MSRV, dependency/license, Linux, Windows and macOS quality jobs. Dependency changes require refreshed `licenses/` output.
 
 ## Archive matrix
 

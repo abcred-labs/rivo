@@ -62,10 +62,10 @@ python scripts/check_browser_extension.py
 node --test packaging/browser-extension/tests/content-script.test.mjs packaging/browser-extension/tests/service-worker.test.mjs
 ```
 
-`xtask` 门禁还检查 Rust 1.88 MSRV、A2A 协议基线、crate 依赖方向和 Markdown 链接：
+`xtask` 门禁还检查 Rust 1.89 MSRV、A2A 协议基线、crate 依赖方向和 Markdown 链接：
 
 ```text
-rustup toolchain install 1.88.0 --profile minimal
+rustup toolchain install 1.89.0 --profile minimal
 cargo run -p xtask -- check
 ```
 

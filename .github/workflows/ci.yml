@@ -11,17 +11,17 @@ permissions:
 
 jobs:
   msrv:
-    name: Rust 1.88 minimum version
+    name: Rust 1.89 minimum version
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install minimum toolchain
-        run: rustup toolchain install 1.88.0 --profile minimal
+        run: rustup toolchain install 1.89.0 --profile minimal
       - name: Linux build prerequisites
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config
       - name: Check minimum supported Rust
         working-directory: runtime
-        run: cargo +1.88.0 check --workspace --exclude xtask --all-targets --locked
+        run: cargo +1.89.0 check --workspace --exclude xtask --all-targets --locked
 
   dependencies:
     name: Dependency security and licenses

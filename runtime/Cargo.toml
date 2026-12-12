@@ -26,14 +26,14 @@ version = "0.2.13"
 license = "MIT"
 repository = "https://github.com/abcred-labs/rivo"
 description = "Policy-controlled Rust agent runtime and CLI"
-rust-version = "1.88"
+rust-version = "1.89"
 
 [workspace.dependencies]
 anyhow = "1"
 async-stream = "0.3"
 async-trait = "0.1"
 base64 = "0.23"
-p256 = { version = "0.13", features = ["ecdsa", "ecdh", "pkcs8"] }
+p256 = { version = "0.14", features = ["ecdsa", "ecdh", "pkcs8"] }
 png = "0.17"
 chacha20poly1305 = "0.10"
 dirs = "6"
@@ -50,7 +50,7 @@ libc = "0.2"
 keyring = { version = "3", features = ["windows-native", "apple-native", "sync-secret-service"] }
 regex = "1"
 ratatui = "0.30.2"
-rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+rusqlite = { version = "0.44", features = ["bundled", "backup", "fallible_uint"] }
 reqwest = { version = "0.12", default-features = false, features = [
     "json",
     "multipart",

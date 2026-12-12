@@ -1088,7 +1088,7 @@ fn run_msrv_check(root: &Path) -> bool {
             "rustup",
             &[
                 "run",
-                "1.88.0",
+                "1.89.0",
                 "cargo",
                 "check",
                 "--workspace",
