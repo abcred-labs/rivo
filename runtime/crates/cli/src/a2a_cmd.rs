@@ -288,7 +288,10 @@ pub(super) fn check_a2a_test_materials(args: &[String]) -> anyhow::Result<()> {
 
 /// A2A 管理只作用于 Server/Client 所在的本机 SQLite 与 OS keychain。它不接受
 /// endpoint、证书或 token 的远端覆盖输入；发现和配对另有显式流程。
-pub(super) async fn run_a2a_command_at(path: &std::path::Path, args: Vec<String>) -> anyhow::Result<()> {
+pub(super) async fn run_a2a_command_at(
+    path: &std::path::Path,
+    args: Vec<String>,
+) -> anyhow::Result<()> {
     if print_a2a_help(&args) {
         return Ok(());
     }
@@ -1057,7 +1060,10 @@ pub(super) async fn recover_a2a_task_to_storage(
     Ok(saved)
 }
 
-pub(super) fn server_state_path(config_path: &std::path::Path, config: &A2aServerFileConfig) -> PathBuf {
+pub(super) fn server_state_path(
+    config_path: &std::path::Path,
+    config: &A2aServerFileConfig,
+) -> PathBuf {
     if config.state_db.is_absolute() {
         config.state_db.clone()
     } else {
@@ -1184,7 +1190,9 @@ pub(super) fn read_a2a_psk_secret() -> anyhow::Result<rivo_a2a::psk::PskSecret> 
     Ok(zeroize::Zeroizing::new(secret))
 }
 
-pub(super) fn parse_a2a_pairings_args(args: &[String]) -> anyhow::Result<(String, Option<String>, PathBuf)> {
+pub(super) fn parse_a2a_pairings_args(
+    args: &[String],
+) -> anyhow::Result<(String, Option<String>, PathBuf)> {
     match args {
         [command, operation, flag, path]
             if command == "pairings" && operation == "list" && flag == "--config" && !path.is_empty() =>
@@ -1197,7 +1205,9 @@ pub(super) fn parse_a2a_pairings_args(args: &[String]) -> anyhow::Result<(String
     }
 }
 
-pub(super) fn parse_a2a_approvals_args(args: &[String]) -> anyhow::Result<(String, Option<String>, PathBuf)> {
+pub(super) fn parse_a2a_approvals_args(
+    args: &[String],
+) -> anyhow::Result<(String, Option<String>, PathBuf)> {
     match args {
         [command, operation, flag, path]
             if command == "approvals" && operation == "list" && flag == "--config" && !path.is_empty() =>
@@ -1231,7 +1241,10 @@ pub(super) fn ensure_local_a2a_owner_terminal() -> anyhow::Result<()> {
     Ok(())
 }
 
-pub(super) fn confirm_a2a_pairing_decision(operation: &str, request_id: &str) -> anyhow::Result<()> {
+pub(super) fn confirm_a2a_pairing_decision(
+    operation: &str,
+    request_id: &str,
+) -> anyhow::Result<()> {
     ensure_local_a2a_owner_terminal()?;
     if local_a2a_test_confirmation_enabled(
         std::env::var("RIVO_A2A_LOCAL_TEST").as_deref() == Ok("1"),
@@ -1252,7 +1265,10 @@ pub(super) fn confirm_a2a_pairing_decision(operation: &str, request_id: &str) ->
     Ok(())
 }
 
-pub(super) fn confirm_a2a_approval_decision(operation: &str, approval_id: &str) -> anyhow::Result<()> {
+pub(super) fn confirm_a2a_approval_decision(
+    operation: &str,
+    approval_id: &str,
+) -> anyhow::Result<()> {
     eprint!("确认本机 {operation} 一次性审批 {approval_id}？输入 yes: ");
     std::io::stderr().flush()?;
     let mut answer = String::new();
@@ -1356,7 +1372,9 @@ pub(super) fn parse_a2a_delegate_args(args: &[String]) -> anyhow::Result<(String
     Ok((peer_id.clone(), skill_id.clone(), stream))
 }
 
-pub(super) fn parse_a2a_control_args(args: &[String]) -> anyhow::Result<(String, String, String, bool)> {
+pub(super) fn parse_a2a_control_args(
+    args: &[String],
+) -> anyhow::Result<(String, String, String, bool)> {
     let (peer_id, target_instance_id, method, flags) = match args {
         [command, peer_id, target_instance_id, method, flags @ ..] if command == "control" => {
             (peer_id, target_instance_id, method, flags)

@@ -176,7 +176,10 @@ pub(super) fn write_media_index(session_id: &str, index: &MediaAssetIndex) -> Re
     }
 }
 
-pub(super) fn prune_media_index(session_id: &str, index: &mut MediaAssetIndex) -> Result<bool, String> {
+pub(super) fn prune_media_index(
+    session_id: &str,
+    index: &mut MediaAssetIndex,
+) -> Result<bool, String> {
     prune_media_index_at(&media_root(session_id), session_id, index)
 }
 
@@ -398,7 +401,10 @@ pub(super) fn detect_image_metadata(data: &[u8]) -> Option<(&'static str, u32, u
     None
 }
 
-pub(super) fn load_media_asset(session_id: &str, asset_id: &str) -> Result<(String, Vec<u8>), String> {
+pub(super) fn load_media_asset(
+    session_id: &str,
+    asset_id: &str,
+) -> Result<(String, Vec<u8>), String> {
     if !valid_media_asset_id(asset_id) {
         return Err("输入资产 ID 无效".into());
     }
@@ -588,4 +594,3 @@ impl rivo_agent::MediaExecutor for SessionMediaExecutor {
         })
     }
 }
-

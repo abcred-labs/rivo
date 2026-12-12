@@ -678,8 +678,7 @@ fn browser_extension_requires_instance_and_accepts_environment_identity() {
         "RIVO_BROWSER_EXTENSION_INSTANCE".into(),
         serde_json::to_string(&instance).unwrap(),
     );
-    let resolved =
-        ResolvedConfig::resolve(file, &environment, ConfigOverrides::default()).unwrap();
+    let resolved = ResolvedConfig::resolve(file, &environment, ConfigOverrides::default()).unwrap();
     assert_eq!(resolved.browser.extension_instance, Some(instance));
 }
 
@@ -727,9 +726,7 @@ fn mcp_servers_are_resolved_from_the_allowlist() {
                     cwd: None,
                     env: Default::default(),
                 },
-                allowed_capabilities: ["tools".into(), "resources".into()]
-                    .into_iter()
-                    .collect(),
+                allowed_capabilities: ["tools".into(), "resources".into()].into_iter().collect(),
                 toolsets: Default::default(),
                 allow_sampling: false,
             }],
@@ -818,8 +815,8 @@ fn base_url_userinfo_is_rejected() {
     let mut file = fixture_file();
     file.providers.get_mut("primary").unwrap().base_url =
         "https://user:password@example.invalid/v1".into();
-    let error = ResolvedConfig::resolve(file, &BTreeMap::new(), ConfigOverrides::default())
-        .unwrap_err();
+    let error =
+        ResolvedConfig::resolve(file, &BTreeMap::new(), ConfigOverrides::default()).unwrap_err();
     assert!(error.to_string().contains("base_url"));
 }
 
@@ -1308,9 +1305,9 @@ async fn metadata_channel_assigns_ordered_turn_metadata_and_one_terminal_event()
             .collect::<Vec<_>>(),
         (1..=collected.len() as u64).collect::<Vec<_>>()
     );
-    assert!(collected.windows(2).all(
-        |events| events[0].metadata.timestamp_utc_ms <= events[1].metadata.timestamp_utc_ms
-    ));
+    assert!(collected
+        .windows(2)
+        .all(|events| events[0].metadata.timestamp_utc_ms <= events[1].metadata.timestamp_utc_ms));
     assert_eq!(
         collected
             .iter()
@@ -1395,10 +1392,9 @@ async fn cancel_stops_a_live_provider_stream_before_final_answer() {
         .await
         .unwrap();
     let mut saw_delta = false;
-    while let Some(event) =
-        tokio::time::timeout(std::time::Duration::from_secs(1), events.next())
-            .await
-            .unwrap()
+    while let Some(event) = tokio::time::timeout(std::time::Duration::from_secs(1), events.next())
+        .await
+        .unwrap()
     {
         if matches!(event, AgentEvent::ModelDelta { .. }) {
             saw_delta = true;
@@ -1840,9 +1836,9 @@ async fn matching_confirmation_resumes_a_pending_agent_request() {
     assert!(!second
         .iter()
         .any(|event| matches!(event, AgentEvent::Error { .. })));
-    assert!(second.iter().any(
-        |event| matches!(event, AgentEvent::FinalAnswer { text, .. } if text == "approved")
-    ));
+    assert!(second
+        .iter()
+        .any(|event| matches!(event, AgentEvent::FinalAnswer { text, .. } if text == "approved")));
     sender
         .send(Intent::SubmitTask {
             text: "write then cancel".into(),
@@ -2533,11 +2529,10 @@ fn storage_backed_session_management_and_diagnostics_are_safe_for_frontends() {
 
 #[tokio::test]
 async fn async_frontend_storage_facades_preserve_history_replay_and_audit_behavior() {
-    let session = Session::with_client(base_config(), Arc::new(MockLlm::default()))
-        .with_storage(
-            rivo_storage::Store::open_memory().unwrap(),
-            "async-frontend-session",
-        );
+    let session = Session::with_client(base_config(), Arc::new(MockLlm::default())).with_storage(
+        rivo_storage::Store::open_memory().unwrap(),
+        "async-frontend-session",
+    );
     let event = AgentEvent::Failure {
         message: "provider request failed".into(),
         details: FailureDetails {
@@ -2919,8 +2914,7 @@ async fn channel_reports_invalid_management_intents_without_storage() {
 #[tokio::test]
 async fn rejected_confirmation_terminal_event_is_persisted() {
     let worker = Arc::new(
-        rivo_storage::StorageWorker::start(rivo_storage::Store::open_memory().unwrap(), 8)
-            .unwrap(),
+        rivo_storage::StorageWorker::start(rivo_storage::Store::open_memory().unwrap(), 8).unwrap(),
     );
     let event = AgentEvent::Stopped {
         reason: "用户拒绝确认".into(),
@@ -3191,15 +3185,11 @@ fn available_route_requires_exact_fresh_provider_discovery_and_stable_priority()
         resolve_available_route(&file, Some("openai"), Some("canonical-model"), None).unwrap();
     assert_eq!(route.provider_id, "a-provider");
     assert_eq!(route.model, "canonical-model");
-    assert!(resolve_available_route(
-        &file,
-        Some("openai"),
-        Some("canonical-model-alias"),
-        None
-    )
-    .is_err());
-    file.providers.get_mut("a-provider").unwrap().base_url =
-        "https://changed.example/v1".into();
+    assert!(
+        resolve_available_route(&file, Some("openai"), Some("canonical-model-alias"), None)
+            .is_err()
+    );
+    file.providers.get_mut("a-provider").unwrap().base_url = "https://changed.example/v1".into();
     assert_eq!(
         resolve_available_route(&file, Some("openai"), Some("canonical-model"), None)
             .unwrap()
@@ -3218,9 +3208,7 @@ fn available_route_requires_exact_fresh_provider_discovery_and_stable_priority()
         .unwrap()
         .discovery
         .last_error = Some("最近刷新失败".into());
-    assert!(
-        resolve_available_route(&file, Some("openai"), Some("canonical-model"), None).is_err()
-    );
+    assert!(resolve_available_route(&file, Some("openai"), Some("canonical-model"), None).is_err());
 }
 
 #[test]
@@ -3297,8 +3285,7 @@ async fn task_plan_requires_approval_and_exact_revision() {
         Some(AgentEvent::Error { .. })
     ));
     let document_sha256 =
-        plan_document_sha256(&session.load_task_plan("plan-1", Some(1)).unwrap().unwrap())
-            .unwrap();
+        plan_document_sha256(&session.load_task_plan("plan-1", Some(1)).unwrap().unwrap()).unwrap();
     let mut events = session
         .legacy_handle(Intent::ApprovePlan {
             plan_id: "plan-1".into(),
@@ -3624,9 +3611,7 @@ fn locale_is_canonicalized_and_rejects_invalid_schema_values() {
             .unwrap();
     assert_eq!(resolved.locale, "zh-CN");
     file.defaults.locale = "not_a_locale".into();
-    assert!(
-        ResolvedConfig::resolve(file, &BTreeMap::new(), ConfigOverrides::default()).is_err()
-    );
+    assert!(ResolvedConfig::resolve(file, &BTreeMap::new(), ConfigOverrides::default()).is_err());
 }
 
 #[test]

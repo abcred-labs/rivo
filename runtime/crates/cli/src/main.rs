@@ -54,22 +54,22 @@ use std::sync::Arc;
 static CONTROL_REQUEST_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 use std::time::Duration;
 
+mod a2a_cmd;
 mod app_server;
 mod browser_extension_smoke;
 mod diagnostics;
 mod instance;
 mod language;
+mod mcp_cmd;
 mod output;
 #[cfg(test)]
 #[path = "release_version.rs"]
 mod release_version;
 mod sessions;
 mod terminal_runtime;
+mod tui_runner;
 mod ui;
 mod upgrade;
-mod a2a_cmd;
-mod mcp_cmd;
-mod tui_runner;
 use a2a_cmd::*;
 use mcp_cmd::*;
 use tui_runner::*;
@@ -1467,7 +1467,6 @@ fn public_jsonl_event(event: &AgentEvent) -> serde_json::Value {
         ),
     }
 }
-
 
 async fn run_config_command(args: Vec<String>) -> anyhow::Result<i32> {
     if print_config_help(&args) {
@@ -3415,9 +3414,6 @@ impl InstanceControlHandler for CliInstanceControlHandler {
         Ok(response.get("result").cloned().unwrap_or(response))
     }
 }
-
-
-
 
 #[cfg(test)]
 mod tests;

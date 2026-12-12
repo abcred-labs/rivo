@@ -1831,9 +1831,8 @@ impl A2aTransport for PskTransport {
         if bootstrap {
             self.accept_bootstrap_response(trust, response.headers())?;
         }
-        let body =
-            read_bounded_bytes(response, MAX_SSE_RESPONSE_BYTES * 2, A2aError::PskTransport)
-                .await?;
+        let body = read_bounded_bytes(response, MAX_SSE_RESPONSE_BYTES * 2, A2aError::PskTransport)
+            .await?;
         let envelope: PskEnvelope =
             serde_json::from_slice(&body).map_err(|_| A2aError::PskTransport)?;
         let plain = envelope.decode(&key).map_err(|_| A2aError::PskTransport)?;

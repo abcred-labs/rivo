@@ -800,7 +800,9 @@ where
     use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
     use tokio::net::windows::named_pipe::ServerOptions;
     let mut options = ServerOptions::new();
-    options.first_pipe_instance(true).reject_remote_clients(true);
+    options
+        .first_pipe_instance(true)
+        .reject_remote_clients(true);
     let server =
         create_owner_only_named_pipe(&mut options, name).map_err(InstanceControlError::Io)?;
     server.connect().await.map_err(InstanceControlError::Io)?;

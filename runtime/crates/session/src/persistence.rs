@@ -33,9 +33,8 @@ where
             ));
         }
     }
-    rx.await.map_err(|_| {
-        rivo_storage::StorageError::Unavailable("历史存储 worker 已关闭".into())
-    })?
+    rx.await
+        .map_err(|_| rivo_storage::StorageError::Unavailable("历史存储 worker 已关闭".into()))?
 }
 
 pub(super) async fn blocking_storage<T>(
@@ -184,9 +183,7 @@ pub(super) async fn load_a2a_peers(
         .into_iter()
         .map(|(peer_id, peer)| {
             peer.ok_or_else(|| {
-                super::SessionError::InvalidConfig(format!(
-                    "A2A peer 未配对或不存在: {peer_id}"
-                ))
+                super::SessionError::InvalidConfig(format!("A2A peer 未配对或不存在: {peer_id}"))
             })
         })
         .collect()
@@ -237,8 +234,7 @@ pub(super) async fn confirm_memory(
             return Err("历史存储 worker 已关闭".into());
         }
     }
-    rx.await
-        .map_err(|_| "历史存储 worker 已关闭".to_owned())?
+    rx.await.map_err(|_| "历史存储 worker 已关闭".to_owned())?
 }
 
 pub(super) async fn reject_memory(
@@ -307,11 +303,13 @@ pub(super) async fn persist_agent_task_event(
             .await
             .map_err(|error| error.to_string())
         }
-        super::AgentEvent::SubagentStarted { task_id, .. } => worker_storage(worker, move |store| {
-            store.update_agent_task(&task_id.0, "running", None)
-        })
-        .await
-        .map_err(|error| error.to_string()),
+        super::AgentEvent::SubagentStarted { task_id, .. } => {
+            worker_storage(worker, move |store| {
+                store.update_agent_task(&task_id.0, "running", None)
+            })
+            .await
+            .map_err(|error| error.to_string())
+        }
         super::AgentEvent::SubagentCompleted { result } => {
             let safe_summary = rivo_telemetry::redact_api_keys(
                 &serde_json::Value::String(result.summary.clone()),

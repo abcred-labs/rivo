@@ -286,4 +286,3 @@ pub(super) fn persist_plan_temporary(
     }
     Ok(())
 }
-

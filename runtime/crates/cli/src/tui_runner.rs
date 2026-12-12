@@ -224,7 +224,9 @@ pub(super) async fn run_tui_first_launch_setup(
     Ok(())
 }
 
-pub(super) async fn first_launch_form(workspace: &std::path::Path) -> anyhow::Result<FirstLaunchSetup> {
+pub(super) async fn first_launch_form(
+    workspace: &std::path::Path,
+) -> anyhow::Result<FirstLaunchSetup> {
     use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
     use ratatui::{backend::CrosstermBackend, Terminal};
     let mut runtime = terminal_runtime::CrosstermRuntime::new();
@@ -2009,7 +2011,10 @@ pub(super) fn toggle_browse_session_setting(state: &mut rivo_tui::AppState) {
     }
 }
 
-pub(super) fn handle_session_settings_key(state: &mut rivo_tui::AppState, key: crossterm::event::KeyEvent) {
+pub(super) fn handle_session_settings_key(
+    state: &mut rivo_tui::AppState,
+    key: crossterm::event::KeyEvent,
+) {
     use crossterm::event::{KeyCode, KeyModifiers};
     let mode = state
         .session_settings
@@ -2830,7 +2835,9 @@ pub(super) fn parse_mcp_toolset(value: &str) -> Result<String, String> {
     Ok(value.into())
 }
 
-pub(super) fn collect_mcp_toolsets(values: &[String]) -> anyhow::Result<BTreeMap<String, BTreeSet<String>>> {
+pub(super) fn collect_mcp_toolsets(
+    values: &[String],
+) -> anyhow::Result<BTreeMap<String, BTreeSet<String>>> {
     let mut result = BTreeMap::<String, BTreeSet<String>>::new();
     for value in values {
         let (server, toolset) = value
@@ -2858,7 +2865,9 @@ pub(super) fn parse_reasoning_effort(value: &str) -> Result<ReasoningEffort, Str
     }
 }
 
-pub(super) fn parse_supported_reasoning_efforts(value: &str) -> Result<BTreeSet<ReasoningEffort>, String> {
+pub(super) fn parse_supported_reasoning_efforts(
+    value: &str,
+) -> Result<BTreeSet<ReasoningEffort>, String> {
     let mut efforts = BTreeSet::new();
     for item in value
         .split(',')

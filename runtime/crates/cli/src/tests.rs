@@ -104,9 +104,7 @@ fn tui_workspace_option_is_parsed_without_accepting_other_arguments() {
             .unwrap(),
         Some(PathBuf::from("C:\\repo"))
     );
-    assert!(
-        parse_tui_workspace(&["rivo".into(), "tui".into(), "--workspace".into(),]).is_err()
-    );
+    assert!(parse_tui_workspace(&["rivo".into(), "tui".into(), "--workspace".into(),]).is_err());
     assert!(parse_tui_workspace(&["rivo".into(), "tui".into(), "--unknown".into(),]).is_err());
 }
 
@@ -171,12 +169,10 @@ fn structured_options_are_parsed() {
 
 #[test]
 fn run_language_option_is_exposed_and_validated_by_session() {
-    let cli =
-        RunCli::try_parse_from(["rivo", "--language", "zh-CN", "--prompt", "任务"]).unwrap();
+    let cli = RunCli::try_parse_from(["rivo", "--language", "zh-CN", "--prompt", "任务"]).unwrap();
     assert_eq!(cli.language.as_deref(), Some("zh-CN"));
     let invalid =
-        RunCli::try_parse_from(["rivo", "--language", "not_a_locale", "--prompt", "任务"])
-            .unwrap();
+        RunCli::try_parse_from(["rivo", "--language", "not_a_locale", "--prompt", "任务"]).unwrap();
     let error = ResolvedConfig::resolve(
         FileConfig::default(),
         &BTreeMap::new(),
@@ -777,13 +773,11 @@ fn cli_value_parsers_and_mcp_toolset_collection_reject_ambiguous_values() {
     }
     assert!(parse_capability("not-a-mode").is_err());
     assert!(parse_policy("not-a-policy").is_err());
-    assert!(collect_mcp_toolsets(&[
-        "docs/read".into(),
-        "docs/read".into(),
-        "code/search".into()
-    ])
-    .is_ok_and(|sets| sets["docs"] == BTreeSet::from(["read".into()])
-        && sets["code"].contains("search")));
+    assert!(
+        collect_mcp_toolsets(&["docs/read".into(), "docs/read".into(), "code/search".into()])
+            .is_ok_and(|sets| sets["docs"] == BTreeSet::from(["read".into()])
+                && sets["code"].contains("search"))
+    );
     assert!(collect_mcp_toolsets(&["missing-separator".into()]).is_err());
 }
 
@@ -1138,10 +1132,11 @@ async fn first_launch_explicit_discovery_preserves_credentials_and_records_failu
     let workspace = directory.path().join("workspace");
     std::fs::create_dir(&workspace).unwrap();
     let config_path = directory.path().join("config.toml");
-    let server = rivo_test_support::ScriptedHttpServer::start(vec![
-        rivo_test_support::HttpResponse::json(r#"{"data":[{"id":"fixture-model"}]}"#),
-    ])
-    .unwrap();
+    let server =
+        rivo_test_support::ScriptedHttpServer::start(vec![rivo_test_support::HttpResponse::json(
+            r#"{"data":[{"id":"fixture-model"}]}"#,
+        )])
+        .unwrap();
     let setup = FirstLaunchSetup {
         provider_id: "verified".into(),
         base_url: format!("{}/v1", server.base_url()),
@@ -1427,9 +1422,7 @@ async fn command_palette_key_dispatch_preserves_single_slash() {
         ("exit", TuiControl::Exit),
     ] {
         state.focus = rivo_tui::FocusTarget::Input;
-        for code in
-            std::iter::once(KeyCode::Char('/')).chain(command.chars().map(KeyCode::Char))
-        {
+        for code in std::iter::once(KeyCode::Char('/')).chain(command.chars().map(KeyCode::Char)) {
             handle_tui_shortcut(
                 &mut state,
                 &sender,
@@ -2050,9 +2043,7 @@ async fn tui_key_dispatch_covers_navigation_drawers_and_submission() {
         Some(TuiKeyAction::Continue)
     );
     assert!(state.input.is_empty());
-    assert!(
-        matches!(intents.recv().await, Some(Intent::SubmitTask { text }) if text == "hello")
-    );
+    assert!(matches!(intents.recv().await, Some(Intent::SubmitTask { text }) if text == "hello"));
     assert_eq!(
         state.conversation.last().map(|block| block.text.as_str()),
         Some("hello")
@@ -2421,8 +2412,7 @@ async fn tui_language_commands_discover_switch_and_keep_the_last_valid_catalog()
     let manager = LocalLanguageManager::new(directory.path());
     let french = LocaleId::parse("fr-FR").unwrap();
     let french_path = manager.language_path(&french);
-    let mut runtime =
-        TuiLanguageRuntime::new(manager, LocaleId::parse("en-US").unwrap()).unwrap();
+    let mut runtime = TuiLanguageRuntime::new(manager, LocaleId::parse("en-US").unwrap()).unwrap();
     let mut state = rivo_tui::AppState::default();
     runtime.sync_state(&mut state);
     assert_eq!(state.current_language.as_deref(), Some("en-US"));
@@ -2503,8 +2493,7 @@ async fn tui_language_commands_discover_switch_and_keep_the_last_valid_catalog()
 fn bundled_tui_catalogs_contain_every_code_owned_message_id() {
     for locale in ["en-US", "zh-CN"] {
         let manager = LocalLanguageManager::new(tempfile::tempdir().unwrap().path());
-        let runtime =
-            TuiLanguageRuntime::new(manager, LocaleId::parse(locale).unwrap()).unwrap();
+        let runtime = TuiLanguageRuntime::new(manager, LocaleId::parse(locale).unwrap()).unwrap();
         let mut state = rivo_tui::AppState::default();
         runtime.sync_state(&mut state);
         for id in TUI_MESSAGE_IDS {
@@ -2596,13 +2585,10 @@ async fn provider_commands_keep_same_url_independent_and_require_delete_confirma
         .unwrap();
 
     let before_delete = std::fs::read(&path).unwrap();
-    let error = run_model_routing_config_command(
-        &path,
-        "provider",
-        &["remove".into(), "primary".into()],
-    )
-    .await
-    .unwrap_err();
+    let error =
+        run_model_routing_config_command(&path, "provider", &["remove".into(), "primary".into()])
+            .await
+            .unwrap_err();
     assert!(error.to_string().contains("删除需要交互确认"));
     assert!(error.to_string().contains("--yes"));
     assert_eq!(std::fs::read(&path).unwrap(), before_delete);
@@ -3053,8 +3039,7 @@ async fn command_help_and_noninteractive_destructive_guards_are_explicit() {
     diagnostics::run(vec!["--help".into()]).await.unwrap();
 
     let deletion =
-        confirm_history_deletion_with_terminal("fixture history", false, false, false)
-            .unwrap_err();
+        confirm_history_deletion_with_terminal("fixture history", false, false, false).unwrap_err();
     assert!(deletion.to_string().contains("需要交互确认"));
     assert!(confirm_history_deletion("fixture history", true).is_ok());
     for args in [
@@ -3180,12 +3165,8 @@ fn a2a_discovery_timeout_is_bounded_and_does_not_accept_extra_arguments() {
         5
     );
     assert_eq!(
-        parse_a2a_discovery_timeout(&[
-            "discover".into(),
-            "--timeout-seconds".into(),
-            "30".into(),
-        ])
-        .unwrap(),
+        parse_a2a_discovery_timeout(&["discover".into(), "--timeout-seconds".into(), "30".into(),])
+            .unwrap(),
         30
     );
     assert!(parse_a2a_discovery_timeout(&[
@@ -3194,12 +3175,10 @@ fn a2a_discovery_timeout_is_bounded_and_does_not_accept_extra_arguments() {
         "0".into(),
     ])
     .is_err());
-    assert!(parse_a2a_discovery_timeout(&[
-        "discover".into(),
-        "--unexpected".into(),
-        "1".into(),
-    ])
-    .is_err());
+    assert!(
+        parse_a2a_discovery_timeout(&["discover".into(), "--unexpected".into(), "1".into(),])
+            .is_err()
+    );
 }
 
 #[test]
@@ -3493,8 +3472,7 @@ fn a2a_recover_requires_stable_peer_and_task_identifiers() {
         ("peer-1".into(), "task-1".into())
     );
     assert!(
-        parse_a2a_recover_args(&["recover".into(), "peer/unsafe".into(), "task-1".into()])
-            .is_err()
+        parse_a2a_recover_args(&["recover".into(), "peer/unsafe".into(), "task-1".into()]).is_err()
     );
 }
 
@@ -3510,9 +3488,7 @@ fn a2a_cancel_requires_explicit_confirmation_and_stable_identifiers() {
         .unwrap(),
         ("peer-1".into(), "task-1".into())
     );
-    assert!(
-        parse_a2a_cancel_args(&["cancel".into(), "peer-1".into(), "task-1".into(),]).is_err()
-    );
+    assert!(parse_a2a_cancel_args(&["cancel".into(), "peer-1".into(), "task-1".into(),]).is_err());
     assert!(parse_a2a_cancel_args(&[
         "cancel".into(),
         "peer/unsafe".into(),

@@ -46,16 +46,16 @@ use tokio::sync::{mpsc, oneshot};
 mod config;
 mod credentials;
 mod interaction;
+mod media;
 mod model_routing;
 mod persistence;
-mod runtime;
-mod media;
 mod planning;
+mod runtime;
+use media::*;
 pub use media::{
     import_media_asset, remove_all_media_assets, remove_media_assets, MAX_INPUT_MEDIA_BYTES,
     MAX_INPUT_MEDIA_COUNT,
 };
-use media::*;
 use planning::*;
 #[cfg(test)]
 mod started_route_tests;
