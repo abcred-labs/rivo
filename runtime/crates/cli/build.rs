@@ -30,26 +30,29 @@ fn main() {
         return;
     }
 
-    let icon_path = std::fs::canonicalize(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/brand/rivo.ico"),
-    )
-    .expect("Rivo icon asset must exist");
-    let mut resource = winresource::WindowsResource::new();
-    resource
-        .set_icon(icon_path.to_str().expect("Rivo icon path must be UTF-8"))
-        .set("CompanyName", "Rivo")
-        .set("FileDescription", "Rivo Agent CLI")
-        .set("FileVersion", &release_version)
-        .set("InternalName", "rivo")
-        .set("LegalCopyright", "Copyright (c) 2026 Rivo contributors")
-        .set("OriginalFilename", "rivo.exe")
-        .set("ProductName", "Rivo")
-        .set("ProductVersion", &release_version)
-        .set_language(0x0409);
+    #[cfg(windows)]
+    {
+        let icon_path = std::fs::canonicalize(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/brand/rivo.ico"),
+        )
+        .expect("Rivo icon asset must exist");
+        let mut resource = winresource::WindowsResource::new();
+        resource
+            .set_icon(icon_path.to_str().expect("Rivo icon path must be UTF-8"))
+            .set("CompanyName", "Rivo")
+            .set("FileDescription", "Rivo Agent CLI")
+            .set("FileVersion", &release_version)
+            .set("InternalName", "rivo")
+            .set("LegalCopyright", "Copyright (c) 2026 Rivo contributors")
+            .set("OriginalFilename", "rivo.exe")
+            .set("ProductName", "Rivo")
+            .set("ProductVersion", &release_version)
+            .set_language(0x0409);
 
-    resource
-        .compile()
-        .expect("failed to compile Windows version resource");
+        resource
+            .compile()
+            .expect("failed to compile Windows version resource");
+    }
 }
 
 /// Short HEAD commit, suffixed with `-dirty` when tracked files differ. `None` outside a git checkout.
