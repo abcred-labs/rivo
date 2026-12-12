@@ -182,7 +182,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Prepare draft GitHub Release
+    name: Publish GitHub Release
     needs: [version, package]
     permissions:
       contents: write

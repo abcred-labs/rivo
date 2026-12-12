@@ -16,5 +16,4 @@ unicode-segmentation = "1"
 unicode-width = "0.1"
 
 [dev-dependencies]
-rivo-core = { path = "../core" }
 rivo-policy = { path = "../policy" }

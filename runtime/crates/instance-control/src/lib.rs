@@ -363,19 +363,28 @@ pub fn validate_workspace_path(
     candidate: &Path,
 ) -> Result<PathBuf, InstanceControlError> {
     let canonical_root = validate_workspace_root(root)?;
-    let resolved = if candidate.exists() {
-        fs::canonicalize(candidate).map_err(|_| InstanceControlError::InvalidWorkspaceRoot)?
-    } else {
-        let parent = candidate
-            .parent()
-            .ok_or(InstanceControlError::InvalidWorkspaceRoot)?;
-        let canonical_parent =
-            fs::canonicalize(parent).map_err(|_| InstanceControlError::InvalidWorkspaceRoot)?;
-        canonical_parent.join(
-            candidate
-                .file_name()
-                .ok_or(InstanceControlError::InvalidWorkspaceRoot)?,
-        )
+    let resolved = match fs::symlink_metadata(candidate) {
+        Ok(metadata) if metadata.file_type().is_symlink() => {
+            // Reject dangling symlinks and any symlink resolving outside canonical_root.
+            fs::canonicalize(candidate)
+                .map_err(|_| InstanceControlError::WorkspaceBindingMismatch)?
+        }
+        Ok(_) => {
+            fs::canonicalize(candidate).map_err(|_| InstanceControlError::InvalidWorkspaceRoot)?
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            let parent = candidate
+                .parent()
+                .ok_or(InstanceControlError::InvalidWorkspaceRoot)?;
+            let canonical_parent =
+                fs::canonicalize(parent).map_err(|_| InstanceControlError::InvalidWorkspaceRoot)?;
+            canonical_parent.join(
+                candidate
+                    .file_name()
+                    .ok_or(InstanceControlError::InvalidWorkspaceRoot)?,
+            )
+        }
+        Err(_) => return Err(InstanceControlError::InvalidWorkspaceRoot),
     };
     if !resolved.starts_with(&canonical_root) {
         return Err(InstanceControlError::WorkspaceBindingMismatch);
@@ -702,16 +711,17 @@ where
     F: FnOnce(String) -> Fut,
     Fut: std::future::Future<Output = Value>,
 {
-    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+    use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
     use tokio::net::windows::named_pipe::ServerOptions;
     let server = ServerOptions::new()
         .first_pipe_instance(true)
+        .reject_remote_clients(true)
         .create(name)
         .map_err(InstanceControlError::Io)?;
     server.connect().await.map_err(InstanceControlError::Io)?;
     let (reader, mut writer) = tokio::io::split(server);
     let mut line = String::new();
-    BufReader::new(reader)
+    BufReader::new(reader.take(64 * 1024 + 1))
         .read_line(&mut line)
         .await
         .map_err(InstanceControlError::Io)?;

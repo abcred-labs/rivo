@@ -58,9 +58,13 @@ impl ComputerBackend for WindowsComputerBackend {
             ComputerAction::UiSnapshot {
                 window_id,
                 max_nodes,
-            } => serde_json::to_value(ui_snapshot(&window_id, max_nodes)?)
-                .map_err(|e| ComputerError::Backend(e.to_string())),
+            } => {
+                guard_sensitive_foreground()?;
+                serde_json::to_value(ui_snapshot(&window_id, max_nodes)?)
+                    .map_err(|e| ComputerError::Backend(e.to_string()))
+            }
             ComputerAction::Screenshot { window_id } => {
+                guard_sensitive_foreground()?;
                 serde_json::to_value(capture(window_id.as_deref())?)
                     .map_err(|e| ComputerError::Backend(e.to_string()))
             }
@@ -688,21 +692,29 @@ fn send_key(key: &str, modifiers: &[String]) -> Result<(), ComputerError> {
         })?);
     }
     let key_code = vk_code(key);
-    for code in &modifier_codes {
-        send_vk(*code, false)?;
-    }
-    if let Some(code) = key_code {
-        send_vk(code, false)?;
-        send_vk(code, true)?;
-    } else if modifiers.is_empty() && key.chars().count() == 1 {
-        type_text(key)?;
-    } else {
+    if key_code.is_none() && !(modifiers.is_empty() && key.chars().count() == 1) {
         return Err(ComputerError::Invalid(format!("unsupported key: {key}")));
     }
-    for code in modifier_codes.iter().rev() {
-        send_vk(*code, true)?;
+    let mut pressed = Vec::with_capacity(modifier_codes.len());
+    let mut result = Ok(());
+    for code in &modifier_codes {
+        if let Err(error) = send_vk(*code, false) {
+            result = Err(error);
+            break;
+        }
+        pressed.push(*code);
     }
-    Ok(())
+    if result.is_ok() {
+        result = if let Some(code) = key_code {
+            send_vk(code, false).and_then(|()| send_vk(code, true))
+        } else {
+            type_text(key)
+        };
+    }
+    for code in pressed.iter().rev() {
+        let _ = send_vk(*code, true);
+    }
+    result
 }
 
 fn vk_code(key: &str) -> Option<u16> {

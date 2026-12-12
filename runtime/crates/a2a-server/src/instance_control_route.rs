@@ -38,6 +38,9 @@ impl A2aHttpsListener {
                 Ok(value) => value,
                 Err(_) => return error_response(ServerError::PskInvalid),
             };
+            if psk_request_id.as_deref() != Some(envelope.aad.as_str()) {
+                return error_response(ServerError::PskInvalid);
+            }
             match envelope.decode(key) {
                 Ok(bytes) => match String::from_utf8(bytes) {
                     Ok(value) => value,
@@ -83,10 +86,11 @@ impl A2aHttpsListener {
         }
         let now_ms = (unix_now() as u128) * 1000;
         {
+            const MAX_INSTANCE_CONTROL_NONCES: usize = 4096;
             let mut nonces = self.instance_control_nonces.lock().await;
             nonces.retain(|_, expires_at| *expires_at >= now_ms);
             let nonce_key = format!("{}\u{1f}{}", peer.0, envelope.nonce);
-            if nonces.contains_key(&nonce_key) {
+            if nonces.contains_key(&nonce_key) || nonces.len() >= MAX_INSTANCE_CONTROL_NONCES {
                 return error_response(ServerError::InvalidRequest);
             }
             nonces.insert(nonce_key, envelope.expires_at_unix_ms);

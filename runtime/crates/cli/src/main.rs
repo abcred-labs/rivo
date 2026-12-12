@@ -691,7 +691,7 @@ fn parse_tui_workspace(args: &[String]) -> anyhow::Result<Option<PathBuf>> {
 }
 
 fn print_root_help(locale: Option<&str>) {
-    println!("{}", cli_text(locale, "cli-root-help", "Rivo — General Agent CLI\n\nUsage:\n  rivo <COMMAND>\n  rivo run --prompt <TEXT> [OPTIONS]\n  rivo run --stdin [OPTIONS]\n\nCommands:\n  run          Run a task\n  tui          Open the interactive terminal workspace\n  config       Manage Vendor, Model, Provider and Credential\n  language     Manage local UI language files\n  sessions     View, resume or delete local sessions\n  mcp          Manage configured MCP servers\n  a2a          Manage A2A peers and the local A2A server\n  instance     Inspect the local Rivo instance\n  diagnostics  Create a redacted diagnostics bundle\n  upgrade      Check for platform updates (installation is manual)\n  app-server   Start the local JSON-RPC bridge\n\nOptions:\n  -h, --help     Show help\n  -V, --version  Show version\n\nCommon task options: --vendor, --model, --provider-id, --auto-provider, --format and --approval-mode.\nTasks must be supplied explicitly with --prompt or --stdin. Run `rivo <COMMAND> --help` for command help."));
+    println!("{}", cli_text(locale, "cli-root-help", "Rivo — General Agent CLI\n\nUsage:\n  rivo <COMMAND>\n  rivo run --prompt <TEXT> [OPTIONS]\n  rivo run --stdin [OPTIONS]\n\nCommands:\n  run          Run a task\n  tui          Open the interactive terminal workspace\n  workspace    Manage local workspaces\n  config       Manage Vendor, Model, Provider and Credential\n  language     Manage local UI language files\n  sessions     View, resume or delete local sessions\n  mcp          Manage configured MCP servers\n  a2a          Manage A2A peers and the local A2A server\n  instance     Inspect the local Rivo instance\n  diagnostics  Create a redacted diagnostics bundle\n  upgrade      Check or apply platform updates\n  app-server   Start the local JSON-RPC bridge\n\nOptions:\n  -h, --help     Show help\n  -V, --version  Show version\n\nCommon task options: --vendor, --model, --provider-id, --auto-provider, --format and --approval-mode.\nTasks must be supplied explicitly with --prompt or --stdin. Run `rivo <COMMAND> --help` for command help."));
 }
 
 fn cli_help_locale(args: &[String]) -> anyhow::Result<Option<String>> {
@@ -6076,71 +6076,6 @@ fn session_startup_error(error: rivo_session::SessionError) -> anyhow::Error {
     }
     error.into()
 }
-
-/*
-fn run_diagnostics_command(args: Vec<String>) -> anyhow::Result<()> {
-    if matches!(args.as_slice(), [help] | [_, help] if matches!(help.as_str(), "--help" | "-h")) {
-        println!("创建脱敏诊断包。\n\nUsage: rivo diagnostics create <PATH> [--yes]\n\nArguments:\n  <PATH>  诊断包输出路径\n\nOptions:\n      --yes  跳过本命令的交互确认\n  -h, --help  显示帮助\n\nExamples:\n  rivo diagnostics create .\\rivo-diagnostics.zip --yes");
-        return Ok(());
-    }
-    if args.first().map(String::as_str) != Some("create") {
-        anyhow::bail!("用法: rivo diagnostics create <path> [--yes]");
-    }
-    let destination = PathBuf::from(
-        args.get(1)
-            .context("用法: rivo diagnostics create <path> [--yes]")?,
-    );
-    if args.len() > 3 || args.get(2).is_some_and(|value| value != "--yes") {
-        anyhow::bail!("用法: rivo diagnostics create <path> [--yes]");
-    }
-    if args.get(2).map(String::as_str) != Some("--yes") {
-        eprint!("诊断包可能包含脱敏后的用户业务内容。继续导出？ [y/N] ");
-        std::io::Write::flush(&mut std::io::stderr())?;
-        let mut confirmation = String::new();
-        std::io::stdin().read_line(&mut confirmation)?;
-        if !matches!(
-            confirmation.trim().to_ascii_lowercase().as_str(),
-            "y" | "yes"
-        ) {
-            anyhow::bail!("已取消诊断导出；自动化调用请显式传入 --yes");
-        }
-    }
-    let config = ResolvedConfig::load(ConfigOverrides::default())?;
-    let log_files = telemetry_directory()
-        .and_then(|directory| std::fs::read_dir(directory).ok())
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| path.extension().and_then(|value| value.to_str()) == Some("jsonl"))
-        .collect::<Vec<_>>();
-    let summary = serde_json::to_value(redacted_config(&config))?;
-    let history_path = history_database_path()?;
-    // A diagnostic export must also work on a clean installation.  Do not
-    // create an empty SQLite database merely to report that no history exists.
-    let journal = if history_path.is_file() {
-        rivo_storage::Store::open(history_path)?.full_diagnostic_journal()?
-    } else {
-        serde_json::json!({
-            "sessions": [],
-            "ui_audit_events": [],
-            "diagnostics": [],
-        })
-    };
-    let api_keys = config.known_api_keys();
-    rivo_telemetry::write_complete_diagnostic_bundle(
-        &destination,
-        env!("RIVO_RELEASE_VERSION"),
-        std::env::consts::OS,
-        &summary,
-        &log_files,
-        &journal,
-        &api_keys,
-    )?;
-    println!("created {}", destination.display());
-    Ok(())
-}
-*/
 
 async fn run_tui(workspace: Option<PathBuf>) -> anyhow::Result<()> {
     let capabilities = terminal_runtime::detect_terminal_capabilities();

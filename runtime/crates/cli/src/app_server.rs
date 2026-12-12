@@ -81,7 +81,9 @@ fn history_store() -> Result<Option<rivo_storage::Store>, RpcError> {
 }
 
 fn sidecar_scope(state: &Arc<Mutex<ServerState>>) -> Option<(String, String)> {
-    let locked = state.lock().expect("server state lock poisoned");
+    let locked = state
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let context = locked.sidecar_context.as_ref()?;
     Some((context.node_id.clone(), context.workspace_id.clone()))
 }
@@ -92,30 +94,53 @@ fn sidecar_lease_expiry() -> String {
         .unwrap_or_else(|_| "2099-01-01T00:00:00Z".to_owned())
 }
 
-fn expired_sidecar_turn_senders(state: &Arc<Mutex<ServerState>>) -> Vec<mpsc::Sender<Intent>> {
-    let Ok(Some(store)) = history_store() else {
-        return Vec::new();
+async fn expired_sidecar_turn_senders(
+    state: &Arc<Mutex<ServerState>>,
+) -> Vec<mpsc::Sender<Intent>> {
+    let active_turns: Vec<(String, String)> = {
+        let locked = state.lock().unwrap_or_else(|p| p.into_inner());
+        locked
+            .sessions
+            .iter()
+            .filter_map(|(session_ref, session)| {
+                let turn = session.active.as_ref()?;
+                (!turn.interrupted).then(|| (session_ref.clone(), turn.id.clone()))
+            })
+            .collect()
     };
-    if store.expire_sidecar_leases().is_err() {
+    let expired_turns = tokio::task::spawn_blocking(move || {
+        let Ok(Some(store)) = history_store() else {
+            return Vec::new();
+        };
+        if store.expire_sidecar_leases().is_err() {
+            return Vec::new();
+        }
+        active_turns
+            .into_iter()
+            .filter(|(session_ref, turn_id)| {
+                store
+                    .sidecar_task_by_turn(session_ref, turn_id)
+                    .ok()
+                    .flatten()
+                    .is_some_and(|task| task.state == "expired")
+            })
+            .collect::<Vec<_>>()
+    })
+    .await
+    .unwrap_or_default();
+    if expired_turns.is_empty() {
         return Vec::new();
     }
-    let mut locked = state.lock().expect("server state lock poisoned");
+    let mut locked = state.lock().unwrap_or_else(|p| p.into_inner());
     let mut senders = Vec::new();
-    for (session_ref, session) in &mut locked.sessions {
-        let Some(turn) = session.active.as_mut() else {
-            continue;
-        };
-        if turn.interrupted {
-            continue;
-        }
-        if store
-            .sidecar_task_by_turn(session_ref, &turn.id)
-            .ok()
-            .flatten()
-            .is_some_and(|task| task.state == "expired")
-        {
-            turn.interrupted = true;
-            senders.push(session.sender.clone());
+    for (session_ref, turn_id) in expired_turns {
+        if let Some(session) = locked.sessions.get_mut(&session_ref) {
+            if let Some(turn) = session.active.as_mut() {
+                if turn.id == turn_id && !turn.interrupted {
+                    turn.interrupted = true;
+                    senders.push(session.sender.clone());
+                }
+            }
         }
     }
     senders
@@ -128,7 +153,7 @@ async fn watch_sidecar_leases(state: std::sync::Weak<Mutex<ServerState>>) {
         let Some(state) = state.upgrade() else {
             return;
         };
-        for sender in expired_sidecar_turn_senders(&state) {
+        for sender in expired_sidecar_turn_senders(&state).await {
             let _ = sender.send(Intent::CancelTurn).await;
         }
     }
@@ -305,7 +330,7 @@ fn cleanup_sidecar_artifacts_for_session(state: &Arc<Mutex<ServerState>>, sessio
     let (Some(root), Ok(Some(store))) = (
         state
             .lock()
-            .expect("server state lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .workspace_root
             .clone(),
         history_store(),
@@ -1067,7 +1092,7 @@ pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
     let (event_tx, _) = broadcast::channel::<Value>(512);
     state
         .lock()
-        .expect("server state lock poisoned")
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .event_broadcast = Some(event_tx);
     let (out_tx, mut out_rx) = mpsc::channel::<Value>(512);
     tokio::spawn(watch_sidecar_leases(Arc::downgrade(&state)));
@@ -1083,13 +1108,14 @@ pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
             'pipe: loop {
                 let server = ServerOptions::new()
                     .first_pipe_instance(first)
+                    .reject_remote_clients(true)
                     .create(&pipe_name)
                     .map_err(std::io::Error::other)?;
                 first = false;
                 server.connect().await.map_err(std::io::Error::other)?;
                 let receiver = state
                     .lock()
-                    .expect("server state lock poisoned")
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
                     .event_broadcast
                     .as_ref()
                     .expect("pipe event bus initialized")
@@ -1102,7 +1128,7 @@ pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
                 ));
                 if state
                     .lock()
-                    .expect("server state lock poisoned")
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
                     .shutdown_requested
                 {
                     break 'pipe;
@@ -1189,18 +1215,24 @@ async fn serve_pipe_connection(
     mut events: broadcast::Receiver<Value>,
 ) -> anyhow::Result<()> {
     let (reader, mut writer) = tokio::io::split(server);
-    let mut lines = BufReader::new(reader).lines();
+    let mut reader = BufReader::new(reader);
     loop {
+        let mut line = String::new();
         tokio::select! {
-            line = lines.next_line() => {
-                let Some(line) = line? else { break; };
-                if let Some(message) = handle_line(&line, state.clone(), out.clone()).await {
+            read = read_bounded_line(&mut reader, &mut line, MAX_LINE_BYTES) => {
+                let Some(over_limit) = read? else { break; };
+                let message = if over_limit {
+                    Some(error_response(Value::Null, RpcError::invalid()))
+                } else {
+                    handle_line(&line, state.clone(), out.clone()).await
+                };
+                if let Some(message) = message {
                     let mut bytes = serde_json::to_vec(&message)?;
                     bytes.push(b'\n');
                     writer.write_all(&bytes).await?;
                     writer.flush().await?;
                 }
-                if state.lock().expect("server state lock poisoned").shutdown_requested { break; }
+                if state.lock().unwrap_or_else(|p| p.into_inner()).shutdown_requested { break; }
             }
             event = events.recv() => {
                 let Ok(event) = event else { continue; };
@@ -1212,6 +1244,44 @@ async fn serve_pipe_connection(
         }
     }
     Ok(())
+}
+
+#[cfg(windows)]
+async fn read_bounded_line<R: tokio::io::AsyncBufRead + Unpin>(
+    reader: &mut R,
+    out: &mut String,
+    limit: usize,
+) -> std::io::Result<Option<bool>> {
+    use tokio::io::AsyncReadExt;
+    let mut bytes = Vec::new();
+    let mut over_limit = false;
+    loop {
+        let mut byte = [0_u8; 1];
+        let n = reader.read(&mut byte).await?;
+        if n == 0 {
+            if bytes.is_empty() && !over_limit {
+                return Ok(None);
+            }
+            break;
+        }
+        if byte[0] == b'\n' {
+            break;
+        }
+        if bytes.len() < limit {
+            bytes.push(byte[0]);
+        } else {
+            over_limit = true;
+        }
+    }
+    if over_limit {
+        return Ok(Some(true));
+    }
+    if bytes.last() == Some(&b'\r') {
+        bytes.pop();
+    }
+    *out = String::from_utf8(bytes)
+        .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
+    Ok(Some(false))
 }
 
 async fn handle_line(
@@ -1311,7 +1381,7 @@ async fn dispatch(
     if method_alias != "initialize"
         && !state
             .lock()
-            .expect("server state lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .initialized
     {
         return Err(RpcError::new(
@@ -1338,10 +1408,12 @@ async fn dispatch(
             }
             state
                 .lock()
-                .expect("server state lock poisoned")
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .initialized = true;
             let (credential_upsert_allowed, sidecar_context) = {
-                let locked = state.lock().expect("server state lock poisoned");
+                let locked = state
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
                 (
                     locked.credential_upsert_allowed,
                     locked.sidecar_context.clone(),
@@ -1420,7 +1492,7 @@ async fn dispatch(
             let p: CredentialUpsertParams = parse(params)?;
             if !state
                 .lock()
-                .expect("server state lock poisoned")
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .credential_upsert_allowed
             {
                 return Err(RpcError::new(
@@ -1722,7 +1794,7 @@ async fn dispatch(
         "instance/list" => {
             let path = state
                 .lock()
-                .expect("server state lock poisoned")
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .instance_registry_path
                 .clone();
             let instances = path
@@ -1738,7 +1810,7 @@ async fn dispatch(
             let target = params.get("instance_id").and_then(Value::as_str);
             let path = state
                 .lock()
-                .expect("server state lock poisoned")
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .instance_registry_path
                 .clone();
             let instances = path
@@ -1762,7 +1834,7 @@ async fn dispatch(
                 || async {
                     let current = state
                         .lock()
-                        .expect("server state lock poisoned")
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .instance_id
                         .clone();
                     if p.instance_id
@@ -1778,12 +1850,12 @@ async fn dispatch(
                     close_all(&state).await;
                     state
                         .lock()
-                        .expect("server state lock poisoned")
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .sessions
                         .clear();
                     state
                         .lock()
-                        .expect("server state lock poisoned")
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .shutdown_requested = true;
                     Ok(json!({"accepted":true,"stopping":true}))
                 },
@@ -1802,7 +1874,7 @@ async fn dispatch(
                 || async {
                     let current = state
                         .lock()
-                        .expect("server state lock poisoned")
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .instance_id
                         .clone();
                     if p.instance_id
@@ -1848,7 +1920,7 @@ async fn dispatch(
                         close_all(&state).await;
                         state
                             .lock()
-                            .expect("server state lock poisoned")
+                            .unwrap_or_else(|poisoned| poisoned.into_inner())
                             .shutdown_requested = true;
                         Ok(json!({"accepted":true,"restarting":true}))
                     }
@@ -1947,7 +2019,9 @@ async fn dispatch(
                 })
                 .transpose()?;
             let store = history_store()?;
-            let locked = state.lock().expect("server state lock poisoned");
+            let locked = state
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             let active_sessions = locked
                 .sessions
                 .iter()
@@ -2010,7 +2084,9 @@ async fn dispatch(
                 .and_then(Value::as_str)
                 .ok_or_else(RpcError::invalid)?;
             valid_ref(session_ref)?;
-            let locked = state.lock().expect("server state lock poisoned");
+            let locked = state
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             if let Some(session) = locked.sessions.get(session_ref) {
                 return Ok(
                     json!({"session_ref": session_ref, "active": session.active.as_ref().map(|turn| turn.id.clone()), "closing": session.closing, "parent_session_ref": locked.child_parents.get(session_ref)}),
@@ -2187,7 +2263,9 @@ async fn dispatch(
                 .ok_or_else(RpcError::invalid)?;
             valid_ref(session_ref)?;
             let from_seq = params.get("from_seq").and_then(Value::as_u64).unwrap_or(0);
-            let locked = state.lock().expect("server state lock poisoned");
+            let locked = state
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
             if !locked.sessions.contains_key(session_ref)
                 && !locked.event_history.contains_key(session_ref)
             {
@@ -2442,7 +2520,7 @@ async fn dispatch(
                 let config = build_config(&p.working_directory, &p.runtime_settings)?;
                 if let Some(active_session) = state
                     .lock()
-                    .expect("server state lock poisoned")
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
                     .sessions
                     .get(&p.session_ref)
                 {
@@ -2497,7 +2575,7 @@ async fn dispatch(
                 || async {
                     let exists = state
                         .lock()
-                        .expect("server state lock poisoned")
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .sessions
                         .get(&p.session_ref)
                         .is_some_and(|session| !session.closing);
@@ -2544,7 +2622,7 @@ async fn dispatch(
                     };
                     let root = state
                         .lock()
-                        .expect("server state lock poisoned")
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .workspace_root
                         .clone()
                         .ok_or_else(|| {
@@ -2654,7 +2732,7 @@ async fn dispatch(
                     };
                     let root = state
                         .lock()
-                        .expect("server state lock poisoned")
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .workspace_root
                         .clone()
                         .ok_or_else(|| {
@@ -2771,7 +2849,7 @@ async fn dispatch(
                     }
                 }
                 let settings = {
-                    let locked = state.lock().expect("server state lock poisoned");
+                    let locked = state.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                     let Some(session) = locked.sessions.get(&p.session_ref) else { return Err(RpcError::new("session_not_found", "session was not found", false)); };
                     merge_settings(&session.default_settings, &p.runtime_settings)
                 };
@@ -2783,7 +2861,7 @@ async fn dispatch(
                     .unwrap_or(false)
                     .then(|| messaging::messenger_for(&state, &out));
                 let sender = {
-                    let mut locked = state.lock().expect("server state lock poisoned");
+                    let mut locked = state.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
                     if let Some(context) = locked.sidecar_context.as_ref() {
                         if locked.sessions.values().filter(|session| session.active.is_some()).count()
                             >= context.resource_limits.max_concurrent_tasks as usize {
@@ -2859,7 +2937,9 @@ async fn dispatch(
                 &state,
                 || async {
                     let sender = {
-                        let mut locked = state.lock().expect("server state lock poisoned");
+                        let mut locked = state
+                            .lock()
+                            .unwrap_or_else(|poisoned| poisoned.into_inner());
                         let Some(session) = locked.sessions.get_mut(&p.session_ref) else {
                             return Err(RpcError::new(
                                 "session_not_found",
@@ -2926,7 +3006,7 @@ async fn dispatch(
                     append_media_refs("", &p.media_refs, &p.session_ref)?;
                     let sender = state
                         .lock()
-                        .expect("server state lock poisoned")
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .sessions
                         .get(&p.session_ref)
                         .filter(|session| !session.closing)
@@ -2970,7 +3050,7 @@ async fn dispatch(
                 || async {
                     let parent_exists = state
                         .lock()
-                        .expect("server state lock poisoned")
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .sessions
                         .get(&p.parent_session_ref)
                         .is_some_and(|session| !session.closing);
@@ -2997,7 +3077,7 @@ async fn dispatch(
                     .await;
                     state
                         .lock()
-                        .expect("server state lock poisoned")
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .child_parents
                         .insert(child_ref.clone(), p.parent_session_ref.clone());
                     if let Some(prompt) = p.initial_prompt.clone() {
@@ -3034,7 +3114,9 @@ async fn dispatch(
                 &state,
                 || async {
                     let (sender, intent) = {
-                        let mut locked = state.lock().expect("server state lock poisoned");
+                        let mut locked = state
+                            .lock()
+                            .unwrap_or_else(|poisoned| poisoned.into_inner());
                         let Some(session) = locked.sessions.get_mut(&p.session_ref) else {
                             return Err(RpcError::new(
                                 "session_not_found",
@@ -3110,7 +3192,7 @@ async fn dispatch(
                     })?;
                     if let Some(session) = state
                         .lock()
-                        .expect("server state lock poisoned")
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .sessions
                         .get_mut(&p.session_ref)
                     {
@@ -3134,7 +3216,7 @@ async fn dispatch(
                 || async {
                     let sender = state
                         .lock()
-                        .expect("server state lock poisoned")
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .sessions
                         .get_mut(&p.session_ref)
                         .map(|session| {
@@ -3146,7 +3228,7 @@ async fn dispatch(
                             rivo_session::remove_media_assets(&p.session_ref);
                             state
                                 .lock()
-                                .expect("server state lock poisoned")
+                                .unwrap_or_else(|poisoned| poisoned.into_inner())
                                 .sessions
                                 .remove(&p.session_ref);
                         }
@@ -3154,7 +3236,7 @@ async fn dispatch(
                     }
                     if !state
                         .lock()
-                        .expect("server state lock poisoned")
+                        .unwrap_or_else(|poisoned| poisoned.into_inner())
                         .sessions
                         .contains_key(&p.session_ref)
                     {
@@ -3172,7 +3254,7 @@ async fn dispatch(
 fn clear_active_turn(state: &Arc<Mutex<ServerState>>, session_ref: &str, turn_id: &str) {
     if let Some(session) = state
         .lock()
-        .expect("server state lock poisoned")
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .sessions
         .get_mut(session_ref)
     {
@@ -3188,7 +3270,9 @@ fn clear_active_turn(state: &Arc<Mutex<ServerState>>, session_ref: &str, turn_id
 
 async fn cancel_descendants(state: &Arc<Mutex<ServerState>>, parent_ref: &str) {
     let senders = {
-        let locked = state.lock().expect("server state lock poisoned");
+        let locked = state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let mut queue = vec![parent_ref.to_owned()];
         let mut descendants = Vec::new();
         while let Some(parent) = queue.pop() {
@@ -3223,7 +3307,7 @@ where
     let cache_key = format!("{session_ref}\u{1f}{method}\u{1f}{key}");
     if let Some(cached) = state
         .lock()
-        .expect("server state lock poisoned")
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .idempotency
         .get(&cache_key)
         .cloned()
@@ -3247,7 +3331,9 @@ where
     {
         return result;
     }
-    let mut locked = state.lock().expect("server state lock poisoned");
+    let mut locked = state
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     if locked.idempotency_order.len() >= MAX_CACHE_ENTRIES {
         if let Some(old) = locked.idempotency_order.pop_front() {
             locked.idempotency.remove(&old);
@@ -3276,7 +3362,7 @@ async fn install_session(
     let (sender, mut events) = session.clone().channel();
     state
         .lock()
-        .expect("server state lock poisoned")
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .sessions
         .insert(
             session_ref.clone(),
@@ -3303,7 +3389,7 @@ async fn install_session(
     });
     let sender = state
         .lock()
-        .expect("server state lock poisoned")
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .sessions
         .get(&session_ref)
         .expect("session was installed")
@@ -3319,7 +3405,7 @@ async fn send_plan_intent(
 ) -> Result<(), RpcError> {
     let sender = state
         .lock()
-        .expect("server state lock poisoned")
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .sessions
         .get(session_ref)
         .filter(|session| !session.closing)
@@ -3354,7 +3440,9 @@ async fn emit_session_event(
         AgentEvent::FinalAnswer { .. } | AgentEvent::Stopped { .. }
     );
     let (turn_id, notifications, close_after_events, cancel_unanswerable) = {
-        let mut locked = state.lock().expect("server state lock poisoned");
+        let mut locked = state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let Some(session) = locked.sessions.get_mut(session_ref) else {
             return;
         };
@@ -3399,7 +3487,7 @@ async fn emit_session_event(
     if let Some((task_state, reason)) = terminal_state {
         let sequence = state
             .lock()
-            .expect("server state lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .sessions
             .get(session_ref)
             .map(|session| session.seq)
@@ -3430,7 +3518,7 @@ async fn emit_session_event(
     if close_after_events {
         state
             .lock()
-            .expect("server state lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .sessions
             .remove(session_ref);
         rivo_session::remove_media_assets(session_ref);
@@ -4132,7 +4220,9 @@ async fn publish_notification(
     payload: Value,
 ) -> bool {
     let seq = {
-        let mut locked = state.lock().expect("server state lock poisoned");
+        let mut locked = state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let Some(session) = locked.sessions.get_mut(session_ref) else {
             return false;
         };
@@ -4142,7 +4232,9 @@ async fn publish_notification(
     update_sidecar_event_sequence(session_ref, turn_id, seq);
     let notification = event_notification(session_ref, turn_id, seq, kind, payload);
     {
-        let mut locked = state.lock().expect("server state lock poisoned");
+        let mut locked = state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let history = locked
             .event_history
             .entry(session_ref.to_owned())
@@ -4155,7 +4247,7 @@ async fn publish_notification(
     let _ = out.send(notification.clone()).await;
     let bus = state
         .lock()
-        .expect("server state lock poisoned")
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .event_broadcast
         .clone();
     if let Some(bus) = bus {
@@ -4178,7 +4270,9 @@ fn health(state: &Arc<Mutex<ServerState>>) -> Value {
     if let Ok(Some(store)) = history_store() {
         let _ = store.expire_sidecar_leases();
     }
-    let locked = state.lock().expect("server state lock poisoned");
+    let locked = state
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let active_turn_count = locked
         .sessions
         .values()
@@ -4205,7 +4299,7 @@ fn validate_bound_workspace(
 ) -> Result<(), RpcError> {
     let root = state
         .lock()
-        .expect("server state lock poisoned")
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .workspace_root
         .clone();
     let Some(root) = root else {
@@ -4224,7 +4318,7 @@ fn validate_bound_workspace(
 fn validate_resume_host_binding(state: &Arc<Mutex<ServerState>>) -> Result<(), RpcError> {
     let context = state
         .lock()
-        .expect("server state lock poisoned")
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .sidecar_context
         .clone()
         .ok_or_else(|| {
@@ -4670,7 +4764,9 @@ fn session_workspace(
     state: &Arc<Mutex<ServerState>>,
     session_ref: &str,
 ) -> Result<String, RpcError> {
-    let locked = state.lock().expect("server state lock poisoned");
+    let locked = state
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let session = locked
         .sessions
         .get(session_ref)
@@ -4952,7 +5048,7 @@ fn error_response(id: Value, error: RpcError) -> Value {
 async fn close_all(state: &Arc<Mutex<ServerState>>) {
     let senders = state
         .lock()
-        .expect("server state lock poisoned")
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .sessions
         .drain()
         .map(|(_, s)| s.sender)

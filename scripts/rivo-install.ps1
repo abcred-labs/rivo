@@ -153,18 +153,38 @@ try {
     if (Test-Path -LiteralPath $versionDir) { Remove-Item -Recurse -Force -LiteralPath $versionDir }
     $current = Join-Path $InstallRoot 'current'
     $previous = Join-Path $InstallRoot 'previous'
+    $previousBackup = Join-Path $InstallRoot ("previous.bak." + [guid]::NewGuid().ToString('N'))
+    $movedPreviousBackup = $false
+    $movedCurrentToPrevious = $false
     $switched = $false
     try {
-        Move-Item -LiteralPath $payload -Destination $versionDir
+        if ([IO.Path]::GetPathRoot($payload) -ieq [IO.Path]::GetPathRoot($versionDir)) {
+            Move-Item -LiteralPath $payload -Destination $versionDir
+        } else {
+            Copy-Item -Recurse -Force -LiteralPath $payload -Destination $versionDir
+            Remove-Item -Recurse -Force -LiteralPath $payload -ErrorAction SilentlyContinue
+        }
         if (Test-Path -LiteralPath $current) {
-            if (Test-Path -LiteralPath $previous) { Remove-Item -Recurse -Force -LiteralPath $previous }
+            if (Test-Path -LiteralPath $previous) {
+                Move-Item -LiteralPath $previous -Destination $previousBackup
+                $movedPreviousBackup = $true
+            }
             Move-Item -LiteralPath $current -Destination $previous
+            $movedCurrentToPrevious = $true
         }
         Move-Item -LiteralPath $versionDir -Destination $current
         $switched = $true
+        if ($movedPreviousBackup -and (Test-Path -LiteralPath $previousBackup)) {
+            Remove-Item -Recurse -Force -LiteralPath $previousBackup -ErrorAction SilentlyContinue
+        }
     } catch {
-        if (-not $switched -and (Test-Path -LiteralPath $previous) -and -not (Test-Path -LiteralPath $current)) {
-            Move-Item -LiteralPath $previous -Destination $current -ErrorAction SilentlyContinue
+        if (-not $switched) {
+            if ($movedCurrentToPrevious -and (Test-Path -LiteralPath $previous) -and -not (Test-Path -LiteralPath $current)) {
+                Move-Item -LiteralPath $previous -Destination $current -ErrorAction SilentlyContinue
+            }
+            if ($movedPreviousBackup -and (Test-Path -LiteralPath $previousBackup) -and -not (Test-Path -LiteralPath $previous)) {
+                Move-Item -LiteralPath $previousBackup -Destination $previous -ErrorAction SilentlyContinue
+            }
         }
         throw
     }

@@ -8,7 +8,7 @@ The Windows release archive contains the native messaging host and the extension
 2. Open `chrome://extensions` or `edge://extensions`.
 3. Enable Developer mode and choose **Load unpacked**.
 4. Select the extracted `share/rivo/browser-extension` directory.
-5. Run the packaged `install-native-host.ps1` from an elevated PowerShell only when the browser profile and native-host path are correct.
+5. Run the packaged `install-native-host.ps1` from a normal (non-elevated) PowerShell under the browser's Windows user account, passing `-HostExecutable` if the host is not at `%ProgramFiles%\Rivo\current\rivo-browser-extension-host.exe`.
 6. Restart the browser and verify the extension can reach `rivo-browser-extension-host.exe`.
 
 The native-host manifest is installed for the current user and points to the extracted host. Do not move or delete the archive directory while the extension is enabled; reinstall the host after moving it.

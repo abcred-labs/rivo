@@ -111,6 +111,7 @@ jobs:
           python scripts/package-test.py
           python scripts/install-command-test.py
           python scripts/installer-test.py
+          python scripts/brand-asset-check.py
           python scripts/check_browser_extension.py
       - name: Browser extension tests
         run: node --test packaging/browser-extension/tests/content-script.test.mjs packaging/browser-extension/tests/service-worker.test.mjs

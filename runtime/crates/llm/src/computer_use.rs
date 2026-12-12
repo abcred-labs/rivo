@@ -5,7 +5,7 @@
 //! this boundary explicit prevents provider JSON from leaking into policy or
 //! desktop execution code.
 
-use rivo_tools::computer::{from_provider_action, ComputerAction, ComputerError, Screenshot};
+use rivo_core::computer::{from_provider_action, ComputerAction, ComputerError, Screenshot};
 use serde_json::{json, Value};
 use thiserror::Error;
 

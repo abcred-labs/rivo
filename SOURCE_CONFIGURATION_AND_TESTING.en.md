@@ -51,11 +51,14 @@ python scripts/check_markdown_links.py
 python scripts/check_doc_parity.py
 python scripts/package-test.py
 python scripts/install-command-test.py
+python scripts/installer-test.py
+python scripts/brand-asset-check.py
+python scripts/generate_licenses.py --check
 python scripts/check_browser_extension.py
 node --test packaging/browser-extension/tests/content-script.test.mjs packaging/browser-extension/tests/service-worker.test.mjs
 ```
 
-The `xtask` gate additionally checks the Rust 1.88 MSRV and dependency/license state:
+The `xtask` gate additionally checks the Rust 1.88 MSRV, A2A protocol fixtures, crate dependency direction, and Markdown links:
 
 ```text
 rustup toolchain install 1.88.0 --profile minimal

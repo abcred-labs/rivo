@@ -39,14 +39,26 @@ impl A2aHttpsListener {
     }
 
     async fn serve_on_listener(self: Arc<Self>, listener: TcpListener) -> Result<(), ServerError> {
+        const MAX_CONCURRENT_CONNECTIONS: usize = 64;
+        const TLS_HANDSHAKE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+        const HTTP_CONNECTION_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
+
+        let permits = Arc::new(tokio::sync::Semaphore::new(MAX_CONCURRENT_CONNECTIONS));
         loop {
             let (stream, _) = listener
                 .accept()
                 .await
                 .map_err(|_| ServerError::BindRejected)?;
+            let Ok(permit) = permits.clone().acquire_owned().await else {
+                return Ok(());
+            };
             let listener = self.clone();
             tokio::spawn(async move {
-                let Ok(tls) = listener.acceptor.accept(stream).await else {
+                let _permit = permit;
+                let Ok(Ok(tls)) =
+                    tokio::time::timeout(TLS_HANDSHAKE_TIMEOUT, listener.acceptor.accept(stream))
+                        .await
+                else {
                     return;
                 };
                 let fingerprint = tls
@@ -64,9 +76,11 @@ impl A2aHttpsListener {
                         )
                     }
                 });
-                let _ = http1::Builder::new()
-                    .serve_connection(TokioIo::new(tls), service)
-                    .await;
+                let _ = tokio::time::timeout(
+                    HTTP_CONNECTION_TIMEOUT,
+                    http1::Builder::new().serve_connection(TokioIo::new(tls), service),
+                )
+                .await;
             });
         }
     }

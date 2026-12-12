@@ -82,7 +82,7 @@ impl A2aHttpsListener {
             &nonce,
             &client_public_key,
         );
-        if received != expected {
+        if rivo_a2a::psk::verify_proof(&expected, &received).is_err() {
             return Err(ServerError::PskInvalid);
         }
         self.psk_replay
@@ -101,6 +101,17 @@ impl A2aHttpsListener {
         if bootstrap {
             if sessions.contains_key(&nonce) {
                 return Err(ServerError::PskReplay);
+            }
+            {
+                const MAX_BOOTSTRAP_NONCES: usize = 4096;
+                let mut seen = self.psk_bootstrap_nonces.lock().await;
+                if seen.contains(&nonce) {
+                    return Err(ServerError::PskReplay);
+                }
+                if seen.len() >= MAX_BOOTSTRAP_NONCES {
+                    seen.pop_front();
+                }
+                seen.push_back(nonce);
             }
             let server_private_key = EphemeralSecret::random(&mut OsRng);
             let server_public_key = EncodedPoint::from(server_private_key.public_key())

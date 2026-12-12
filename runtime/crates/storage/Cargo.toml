@@ -11,7 +11,6 @@ fs2.workspace = true
 hex.workspace = true
 libc.workspace = true
 rivo-core = { path = "../core" }
-rivo-a2a = { path = "../a2a" }
 rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true

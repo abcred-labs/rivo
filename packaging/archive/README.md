@@ -62,7 +62,7 @@ rivo config credentials path
 rivo sessions path
 ```
 
-[Install guide](../../docs/guides/one-click-install.md) | [Configuration guides](../../docs/guides/configuration/README.md)
+[Install guide](https://github.com/abcred-labs/rivo/blob/main/docs/guides/one-click-install.md) | [Configuration guides](https://github.com/abcred-labs/rivo/blob/main/docs/guides/configuration/README.md)
 
 ---
 

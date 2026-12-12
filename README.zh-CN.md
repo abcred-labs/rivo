@@ -30,8 +30,9 @@ irm https://github.com/abcred-labs/rivo/releases/latest/download/rivo-install.ps
 rivo --version
 ```
 
-**中国大陆：** 直连 GitHub 下载通常很慢或被中断，请使用下载镜像（安装器仍按 GitHub Release
-校验 manifest 与 SHA-256）：
+**中国大陆：** 直连 GitHub 下载通常很慢或被中断，可配置下载镜像（设置 `RIVO_GITHUB_MIRROR`
+后 manifest 与 `.sha256` 也会经由该镜像获取；如需锚定 GitHub 官方校验，可仅设置
+`RIVO_RELEASE_ASSETS_MIRROR` 或使用 `gh attestation verify` 校验归档）：
 
 ```sh
 curl -fsSL https://github-mirror.abc.red/abcred-labs/rivo/releases/latest/download/rivo-install.sh | sudo env RIVO_GITHUB_MIRROR=https://github-mirror.abc.red RIVO_RELEASE_ASSETS_MIRROR=https://gh-release-assets.abc.red sh
@@ -91,7 +92,7 @@ rivo run --prompt "分析当前仓库并总结主要模块。"
 rivo tui
 ```
 
-详见[配置与测试](SOURCE_CONFIGURATION_AND_TESTING.md)、[架构说明](docs/guides/architecture-and-capabilities.md)和[Runtime 接入](docs/guides/runtime-integration.md)。
+详见[配置与测试](SOURCE_CONFIGURATION_AND_TESTING.md)、[架构说明](docs/guides/architecture-and-capabilities.zh-CN.md)和[Runtime 接入](docs/guides/runtime-integration.zh-CN.md)。
 
 交互式终端使用请参阅 [TUI 指南](docs/guides/tui.zh-CN.md)。Provider、Credential、
 Vendor 和自定义 Model 的配置见[配置指南](docs/guides/configuration/README.zh-CN.md)。

@@ -30,8 +30,10 @@ irm https://github.com/abcred-labs/rivo/releases/latest/download/rivo-install.ps
 rivo --version
 ```
 
-**Mainland China:** GitHub downloads are often slow or interrupted. Use the download mirrors
-(the installer still validates the manifest and SHA-256 against the GitHub release):
+**Mainland China:** GitHub downloads are often slow or interrupted. You can configure
+download mirrors (setting `RIVO_GITHUB_MIRROR` also fetches the manifest and `.sha256`
+sidecar from that mirror; to anchor verification directly to GitHub, omit
+`RIVO_GITHUB_MIRROR` or verify the archive with `gh attestation verify`):
 
 ```sh
 curl -fsSL https://github-mirror.abc.red/abcred-labs/rivo/releases/latest/download/rivo-install.sh | sudo env RIVO_GITHUB_MIRROR=https://github-mirror.abc.red RIVO_RELEASE_ASSETS_MIRROR=https://gh-release-assets.abc.red sh

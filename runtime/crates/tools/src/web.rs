@@ -186,9 +186,22 @@ impl WebFetcher {
         let mut url = requested.clone();
         let mut response = None;
         for _ in 0..=5 {
-            self.validate_url(&url).await?;
-            let current = self
-                .client
+            let resolved_addrs = self.validate_url(&url).await?;
+            let host = url
+                .host_str()
+                .ok_or_else(|| WebError::UnsafeUrl("缺少主机名".into()))?;
+            let hop_client = if !resolved_addrs.is_empty() && !self.unrestricted {
+                reqwest::Client::builder()
+                    .timeout(Duration::from_secs(20))
+                    .redirect(reqwest::redirect::Policy::none())
+                    .no_proxy()
+                    .resolve_to_addrs(host, &resolved_addrs)
+                    .build()
+                    .map_err(|e| WebError::Network(format!("{e:?}")))?
+            } else {
+                self.client.clone()
+            };
+            let current = hop_client
                 .get(url.clone())
                 .send()
                 .await
@@ -257,7 +270,7 @@ impl WebFetcher {
             evidence,
         })
     }
-    async fn validate_url(&self, url: &Url) -> Result<(), WebError> {
+    async fn validate_url(&self, url: &Url) -> Result<Vec<std::net::SocketAddr>, WebError> {
         if !matches!(url.scheme(), "https" | "http")
             || url.username() != ""
             || url.password().is_some()
@@ -277,13 +290,14 @@ impl WebFetcher {
         let port = url
             .port_or_known_default()
             .ok_or_else(|| WebError::UnsafeUrl("缺少端口".into()))?;
-        let addresses = lookup_host((host, port))
+        let addresses: Vec<std::net::SocketAddr> = lookup_host((host, port))
             .await
-            .map_err(|e| WebError::Network(format!("{e:?}")))?;
+            .map_err(|e| WebError::Network(format!("{e:?}")))?
+            .collect();
         let local_fixture = self.allow_http_localhost
             && url.scheme() == "http"
             && matches!(host, "localhost" | "127.0.0.1" | "::1");
-        for address in addresses {
+        for address in &addresses {
             if !self.unrestricted && !local_fixture && is_private(address.ip()) {
                 return Err(WebError::UnsafeUrl(format!(
                     "解析到受限地址 {}",
@@ -291,7 +305,7 @@ impl WebFetcher {
                 )));
             }
         }
-        Ok(())
+        Ok(addresses)
     }
 
     fn validate_peer(&self, response: &reqwest::Response, url: &Url) -> Result<(), WebError> {
@@ -310,22 +324,30 @@ impl WebFetcher {
     }
 }
 
-fn is_private(ip: IpAddr) -> bool {
+pub(crate) fn is_private(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(ip) => {
+            let octets = ip.octets();
             ip.is_private()
                 || ip.is_loopback()
                 || ip.is_link_local()
                 || ip.is_unspecified()
-                || ip.octets()[0] == 100 && (64..=127).contains(&ip.octets()[1])
+                || ip.is_broadcast()
+                || ip.is_multicast()
+                || octets[0] == 0
+                || (octets[0] == 100 && (64..=127).contains(&octets[1]))
+                || (octets[0] == 198 && (18..=19).contains(&octets[1]))
         }
         IpAddr::V6(ip) => {
+            let segments = ip.segments();
             ip.to_ipv4_mapped()
                 .is_some_and(|mapped| is_private(IpAddr::V4(mapped)))
                 || ip.is_loopback()
                 || ip.is_unspecified()
-                || (ip.segments()[0] & 0xfe00) == 0xfc00
-                || (ip.segments()[0] & 0xffc0) == 0xfe80
+                || ip.is_multicast()
+                || (segments[0] & 0xfe00) == 0xfc00
+                || (segments[0] & 0xffc0) == 0xfe80
+                || (segments[0] == 0x0064 && segments[1] == 0xff9b)
         }
     }
 }

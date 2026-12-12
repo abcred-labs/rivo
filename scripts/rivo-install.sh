@@ -201,9 +201,11 @@ else
     command -v shasum >/dev/null 2>&1 || { echo "sha256sum or shasum is required" >&2; exit 1; }
     ACTUAL_SHA=$(shasum -a 256 "$ARCHIVE" | awk '{print $1}')
 fi
-SIDECAR_SHA=$(awk 'NF {print $1; exit}' "$CHECKSUM")
+SIDECAR_SHA=$(awk 'NF {print $1; exit}' "$CHECKSUM" | tr '[:upper:]' '[:lower:]')
+EXPECTED_SHA=$(printf '%s' "$EXPECTED_SHA" | tr '[:upper:]' '[:lower:]')
+ACTUAL_SHA=$(printf '%s' "$ACTUAL_SHA" | tr '[:upper:]' '[:lower:]')
 [ "${#EXPECTED_SHA}" -eq 64 ] || { echo "invalid manifest checksum" >&2; exit 1; }
-printf '%s\n' "$EXPECTED_SHA" | grep -Eq '^[0-9a-fA-F]{64}$' || { echo "invalid manifest checksum" >&2; exit 1; }
+printf '%s\n' "$EXPECTED_SHA" | grep -Eq '^[0-9a-f]{64}$' || { echo "invalid manifest checksum" >&2; exit 1; }
 [ "$ACTUAL_SHA" = "$EXPECTED_SHA" ] || { echo "manifest checksum mismatch" >&2; exit 1; }
 [ "$ACTUAL_SHA" = "$SIDECAR_SHA" ] || { echo "checksum sidecar mismatch" >&2; exit 1; }
 
@@ -242,8 +244,10 @@ fi
 
 if [ -L "$INSTALL_ROOT/current" ]; then
     OLD_TARGET=$(readlink "$INSTALL_ROOT/current")
-    ln -sfn "$OLD_TARGET" "$INSTALL_ROOT/previous.new"
-    mv -f "$INSTALL_ROOT/previous.new" "$INSTALL_ROOT/previous"
+    if [ "$OLD_TARGET" != "versions/$MANIFEST_VERSION" ]; then
+        ln -sfn "$OLD_TARGET" "$INSTALL_ROOT/previous.new"
+        mv -f "$INSTALL_ROOT/previous.new" "$INSTALL_ROOT/previous"
+    fi
 fi
 ln -sfn "versions/$MANIFEST_VERSION" "$INSTALL_ROOT/current.new"
 mv -f "$INSTALL_ROOT/current.new" "$INSTALL_ROOT/current"

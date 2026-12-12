@@ -1461,6 +1461,7 @@ pub struct A2aHttpsListener {
     psk_secret: Option<PskSecret>,
     psk_replay: Arc<ReplayGuard>,
     psk_sessions: Arc<Mutex<BTreeMap<[u8; 32], PskServerSession>>>,
+    psk_bootstrap_nonces: Arc<Mutex<std::collections::VecDeque<[u8; 32]>>>,
 }
 
 struct ListenerSessionProjector {
@@ -1514,6 +1515,7 @@ impl A2aHttpsListener {
             psk_secret: None,
             psk_replay: Arc::new(ReplayGuard::default()),
             psk_sessions: Arc::new(Mutex::new(BTreeMap::new())),
+            psk_bootstrap_nonces: Arc::new(Mutex::new(std::collections::VecDeque::new())),
         })
     }
 
@@ -1541,6 +1543,7 @@ impl A2aHttpsListener {
             psk_secret: Some(secret),
             psk_replay: Arc::new(ReplayGuard::default()),
             psk_sessions: Arc::new(Mutex::new(BTreeMap::new())),
+            psk_bootstrap_nonces: Arc::new(Mutex::new(std::collections::VecDeque::new())),
         })
     }
 

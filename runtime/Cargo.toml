@@ -95,3 +95,7 @@ clap = { version = "4", default-features = false, features = [
 ] }
 crossterm = "0.29"
 
+[workspace.lints.clippy]
+await_holding_lock = "deny"
+dbg_macro = "deny"
+

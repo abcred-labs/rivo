@@ -399,7 +399,7 @@ impl SubagentToolActivity {
     }
 }
 
-type SubagentActivitySender = mpsc::UnboundedSender<(AgentId, AgentTaskId, SubagentToolActivity)>;
+type SubagentActivitySender = mpsc::Sender<(AgentId, AgentTaskId, SubagentToolActivity)>;
 
 /// Stable, presentation-safe confirmation data.  A front end must not reconstruct
 /// it from internal Agent state or from an unstructured argument summary.
@@ -2388,43 +2388,13 @@ impl RegisteredTool for RuntimeCodingTool {
     fn request(&self, arguments: &Value) -> ToolRequest {
         match self.name.as_str() {
             "apply_patch" => serde_json::from_value::<ApplyPatchRequest>(arguments.clone())
-                .map(|request| ToolRequest {
-                    tool_name: "apply_patch".into(),
-                    operation: rivo_policy::Operation::TextPatch,
-                    targets: vec![request.path.clone()],
-                    program: None,
-                    args: vec![],
-                    arguments_summary: format!("修改 {}", request.path.display()),
-                    binary: false,
-                    item_count: 1,
-                    network: false,
-                })
+                .map(|request| rivo_tools::apply_patch_policy_request(&request))
                 .unwrap_or_else(|_| ToolRequest::read("apply_patch", ".")),
             "write_file" => serde_json::from_value::<WriteFileRequest>(arguments.clone())
-                .map(|request| ToolRequest {
-                    tool_name: "write_file".into(),
-                    operation: rivo_policy::Operation::Write,
-                    targets: vec![request.path.clone()],
-                    program: None,
-                    args: vec![],
-                    arguments_summary: format!("写入 {}", request.path.display()),
-                    binary: false,
-                    item_count: 1,
-                    network: false,
-                })
+                .map(|request| rivo_tools::write_file_policy_request(&request))
                 .unwrap_or_else(|_| ToolRequest::read("write_file", ".")),
             "write_binary" => serde_json::from_value::<WriteBinaryRequest>(arguments.clone())
-                .map(|request| ToolRequest {
-                    tool_name: "write_binary".into(),
-                    operation: rivo_policy::Operation::Write,
-                    targets: vec![request.path.clone()],
-                    program: None,
-                    args: vec![],
-                    arguments_summary: format!("二进制写入 {}", request.path.display()),
-                    binary: true,
-                    item_count: 1,
-                    network: false,
-                })
+                .map(|request| rivo_tools::write_binary_policy_request(&request))
                 .unwrap_or_else(|_| ToolRequest::read("write_binary", ".")),
             "move_path" => serde_json::from_value::<MovePathRequest>(arguments.clone())
                 .map(|request| ToolRequest {
@@ -2463,17 +2433,7 @@ impl RegisteredTool for RuntimeCodingTool {
                 .map(|request| rivo_tools::shell_policy_request(&request))
                 .unwrap_or_else(|_| ToolRequest::read("shell_exec", ".")),
             _ => serde_json::from_value::<RunProcessRequest>(arguments.clone())
-                .map(|request| ToolRequest {
-                    tool_name: "run_process".into(),
-                    operation: rivo_policy::Operation::Process,
-                    targets: vec![request.cwd],
-                    program: Some(request.program.clone()),
-                    args: request.args.clone(),
-                    arguments_summary: format!("{} {}", request.program, request.args.join(" ")),
-                    binary: false,
-                    item_count: 1,
-                    network: false,
-                })
+                .map(|request| rivo_tools::process_policy_request(&request))
                 .unwrap_or_else(|_| ToolRequest::read("run_process", ".")),
         }
     }
@@ -2899,7 +2859,9 @@ impl Agent {
                 request.activity.as_ref(),
                 SubagentToolActivity::from_child_event(&event),
             ) {
-                let _ = sender.send((request.agent_id.clone(), request.task_id.clone(), activity));
+                let _ = sender
+                    .send((request.agent_id.clone(), request.task_id.clone(), activity))
+                    .await;
             }
             match event {
                 AgentStreamEvent::FinalAnswer {
@@ -3568,7 +3530,7 @@ impl Agent {
                     }
                     let concurrency = self.subagent_concurrency.unwrap_or(1);
                     let mut queued = VecDeque::from(queued);
-                    let (activity_tx, mut activity_rx) = mpsc::unbounded_channel();
+                    let (activity_tx, mut activity_rx) = mpsc::channel(256);
                     let mut tasks: futures::stream::FuturesUnordered<
                         BoxFuture<'static, (String, String, SubagentResult)>,
                     > = futures::stream::FuturesUnordered::new();
@@ -3829,7 +3791,6 @@ impl Agent {
                             constraints
                         }
                     };
-                    let _ = constraints;
                     if name == "delegate_task" {
                         if self.subagent_concurrency.is_none() {
                             yield AgentStreamEvent::Error { message: "子代理工具只能由根 Agent 使用".into() };
@@ -3858,7 +3819,7 @@ impl Agent {
                         };
                         let root_goal = root_goal_summary(&messages);
                         let evidence = handoff_evidence(&messages);
-                        let (activity_tx, mut activity_rx) = mpsc::unbounded_channel();
+                        let (activity_tx, mut activity_rx) = mpsc::channel(256);
                         let mut running = self
                             .execute_subagent(SubagentRequest {
                                 model: model.clone(),
@@ -3907,7 +3868,22 @@ impl Agent {
                     if let Some(operation) = registered_media_operation.filter(|_| tool.media_supported()) {
                         yield AgentStreamEvent::MediaStarted { call_id: call_id.clone(), operation };
                     }
-                    match tool.execute_approved(arguments, Some(&request_id)).await {
+                    let tool_timeout = std::time::Duration::from_millis(constraints.timeout_ms.max(1));
+                    let execution_result = match tokio::time::timeout(
+                        tool_timeout,
+                        tool.execute_approved(arguments, Some(&request_id)),
+                    )
+                    .await
+                    {
+                        Ok(result) => result,
+                        Err(_) => Err(AgentError::Tool(format!(
+                            "工具 {name} 执行超过策略超时上限 ({}ms)",
+                            constraints.timeout_ms
+                        ))),
+                    };
+                    // 一次性 request_id 授权执行后即消费，避免同 Turn 内重复复用。
+                    approved.remove(&request_id);
+                    match execution_result {
                         Ok(result) => {
                             let observed = tool.event_observation(&result);
                             if let Some(operation) = registered_media_operation {
@@ -4086,8 +4062,20 @@ impl Agent {
                             )))
                         }
                     };
-                let _ = constraints;
-                let result = match tool.execute_approved(arguments.clone(), None).await {
+                let tool_timeout = std::time::Duration::from_millis(constraints.timeout_ms.max(1));
+                let executed = match tokio::time::timeout(
+                    tool_timeout,
+                    tool.execute_approved(arguments.clone(), None),
+                )
+                .await
+                {
+                    Ok(result) => result,
+                    Err(_) => Err(AgentError::Tool(format!(
+                        "工具 {name} 执行超过策略超时上限 ({}ms)",
+                        constraints.timeout_ms
+                    ))),
+                };
+                let result = match executed {
                     Ok(result) => result,
                     Err(error) => {
                         if step_retries >= 1 || retries >= self.limits.max_retries {

@@ -1,8 +1,7 @@
 param(
   [Parameter(Mandatory = $true)][ValidateSet('chrome','edge')][string]$Browser,
   [ValidatePattern('^[a-p]{32}$')][string]$ExtensionId = 'adnanfbbgelpelombhdjflmcggepbcee',
-  [string]$HostExecutable = "$env:ProgramFiles\Rivo\rivo-browser-extension-host.exe",
-  [string]$PipeName = ""
+  [string]$HostExecutable = "$env:ProgramFiles\Rivo\current\rivo-browser-extension-host.exe"
 )
 
 $ErrorActionPreference = 'Stop'

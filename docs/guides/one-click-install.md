@@ -58,9 +58,12 @@ rivo --version
 ```
 
 The installers follow redirects one HTTPS hop at a time and rewrite each hop to the
-configured mirror. Mirrors only speed up transport: the manifest and archive are still
-checked against the SHA-256 values and expected names, and a tampered mirror response is
-rejected. Both variables must be `https://` URLs and may be used independently. The
+configured mirror. The archive is checked against the downloaded manifest and `.sha256`
+sidecar; note that setting `RIVO_GITHUB_MIRROR` routes both the manifest and sidecar
+through that mirror (trusting the mirror operator), whereas setting only
+`RIVO_RELEASE_ASSETS_MIRROR` fetches the manifest from `github.com`. For independent
+GitHub-anchored verification, run `gh attestation verify <archive> --repo abcred-labs/rivo`.
+Both variables must be `https://` URLs and may be used independently. The
 `--base-url` option is separate: it selects a self-hosted directory layout
 (`<platform>-<arch>/release-manifest.json`) rather than a GitHub proxy.
 

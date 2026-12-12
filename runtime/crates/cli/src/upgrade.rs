@@ -22,8 +22,10 @@ const MAX_ARCHIVE_ENTRIES: usize = 10_000;
 const MAX_UNPACKED_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
 /// Optional download mirrors for networks with slow or blocked GitHub access.
-/// Only the transport is redirected: the manifest, artifact names and SHA-256
-/// checks are unchanged, so a tampered mirror response is rejected.
+/// Archive names and SHA-256 checks still run against the downloaded manifest
+/// and sidecar; note that setting `github` routes manifest/sidecar fetches
+/// through that mirror as well, while setting only `release_assets` keeps
+/// manifest fetches anchored to `github.com`.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 struct Mirrors {
     github: Option<String>,

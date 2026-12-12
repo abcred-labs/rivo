@@ -20,7 +20,16 @@ def main() -> int:
     latest = f"https://github.com/{repository}/releases/latest/download"
     raw = f"https://raw.githubusercontent.com/{repository}/v{version}"
     english = args.changelog.with_name("CHANGELOG.en.md")
-    lines = [args.changelog.read_text(encoding="utf-8").rstrip(), ""]
+    changelog_text = args.changelog.read_text(encoding="utf-8")
+    zh_match = re.search(
+        rf"^## {re.escape(version)}(?:\b|\s).*?(?=^## |\Z)",
+        changelog_text,
+        re.S | re.M,
+    )
+    lines = [
+        (zh_match.group(0).rstrip() if zh_match else changelog_text.rstrip()),
+        "",
+    ]
     if english.is_file():
         match = re.search(
             rf"^## {re.escape(version)} \(English\)\n.*?(?=^## |\Z)",
@@ -71,7 +80,7 @@ def main() -> int:
             "",
             "### Mainland China mirror",
             "",
-            "Set the download mirrors so the installer does not depend on direct GitHub access. Checksums are still verified against the GitHub release:",
+            "Set the download mirrors when direct GitHub access is slow or blocked (setting `RIVO_GITHUB_MIRROR` also fetches the manifest and `.sha256` from that mirror; use `gh attestation verify` for GitHub-anchored provenance):",
             "",
             f"```sh\ncurl -fsSL https://github-mirror.abc.red/{repository}/releases/latest/download/rivo-install.sh | sudo env RIVO_GITHUB_MIRROR=https://github-mirror.abc.red RIVO_RELEASE_ASSETS_MIRROR=https://gh-release-assets.abc.red sh\n```",
             f"```powershell\n$env:RIVO_GITHUB_MIRROR = 'https://github-mirror.abc.red'\n$env:RIVO_RELEASE_ASSETS_MIRROR = 'https://gh-release-assets.abc.red'\nirm https://github-mirror.abc.red/{repository}/releases/latest/download/rivo-install.ps1 | iex\n```",

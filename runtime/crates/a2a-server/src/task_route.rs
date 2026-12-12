@@ -43,6 +43,9 @@ impl A2aHttpsListener {
                 Ok(value) => value,
                 Err(_) => return error_response(ServerError::PskInvalid),
             };
+            if psk_request_id.as_deref() != Some(envelope.aad.as_str()) {
+                return error_response(ServerError::PskInvalid);
+            }
             match envelope.decode(key) {
                 Ok(bytes) => match String::from_utf8(bytes) {
                     Ok(value) => value,

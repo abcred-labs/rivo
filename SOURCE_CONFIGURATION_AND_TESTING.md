@@ -55,11 +55,14 @@ python scripts/check_markdown_links.py
 python scripts/check_doc_parity.py
 python scripts/package-test.py
 python scripts/install-command-test.py
+python scripts/installer-test.py
+python scripts/brand-asset-check.py
+python scripts/generate_licenses.py --check
 python scripts/check_browser_extension.py
 node --test packaging/browser-extension/tests/content-script.test.mjs packaging/browser-extension/tests/service-worker.test.mjs
 ```
 
-`xtask` 门禁还检查 Rust 1.88 MSRV 和依赖/许可证：
+`xtask` 门禁还检查 Rust 1.88 MSRV、A2A 协议基线、crate 依赖方向和 Markdown 链接：
 
 ```text
 rustup toolchain install 1.88.0 --profile minimal

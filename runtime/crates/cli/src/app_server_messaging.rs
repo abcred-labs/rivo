@@ -111,7 +111,9 @@ impl SessionMessenger for AppServerMessenger {
 }
 
 fn peers(state: &Arc<Mutex<ServerState>>, exclude: Option<&str>) -> Vec<SessionPeer> {
-    let locked = state.lock().expect("server state lock poisoned");
+    let locked = state
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let mut peers = locked
         .sessions
         .iter()
@@ -154,7 +156,7 @@ fn hosted_store(
 ) -> Result<SharedStore, RpcError> {
     state
         .lock()
-        .expect("server state lock poisoned")
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .sessions
         .get(session_ref)
         .and_then(|session| session.session.as_ref())
@@ -200,7 +202,9 @@ async fn send_message(
     request: SessionSendRequest,
 ) -> Result<SessionSendOutcome, RpcError> {
     let (mode, receiver_policy) = {
-        let locked = state.lock().expect("server state lock poisoned");
+        let locked = state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         if locked
             .sessions
             .get(&request.from_session_id)
@@ -291,7 +295,7 @@ async fn publish_message_event(
 ) {
     let turn_id = state
         .lock()
-        .expect("server state lock poisoned")
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .sessions
         .get(session_ref)
         .and_then(|session| session.active.as_ref().map(|turn| turn.id.clone()))
@@ -350,7 +354,9 @@ pub(super) async fn try_deliver(
     session_ref: &str,
 ) -> Option<String> {
     {
-        let locked = state.lock().expect("server state lock poisoned");
+        let locked = state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let session = locked.sessions.get(session_ref)?;
         if session.closing || session.active.is_some() {
             return None;
@@ -364,7 +370,9 @@ pub(super) async fn try_deliver(
     }
     let turn_id = next_id("turn");
     let (sender, settings, runtime) = {
-        let mut locked = state.lock().expect("server state lock poisoned");
+        let mut locked = state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let session = locked.sessions.get_mut(session_ref)?;
         if session.closing || session.active.is_some() {
             return None;
@@ -441,7 +449,7 @@ pub(super) async fn try_deliver(
 fn hosted(state: &Arc<Mutex<ServerState>>, session_ref: &str) -> Result<(), RpcError> {
     state
         .lock()
-        .expect("server state lock poisoned")
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .sessions
         .get(session_ref)
         .filter(|session| !session.closing)
@@ -479,7 +487,7 @@ pub(super) fn host_list(params: Value, state: &Arc<Mutex<ServerState>>) -> Resul
     hosted(state, &p.session_ref)?;
     let keys = state
         .lock()
-        .expect("server state lock poisoned")
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
         .sessions
         .get(&p.session_ref)
         .map(|session| session.redaction_keys.clone())
@@ -613,7 +621,9 @@ pub(super) async fn host_configure(
         state,
         || async {
             {
-                let mut locked = state.lock().expect("server state lock poisoned");
+                let mut locked = state
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
                 let session = locked
                     .sessions
                     .get_mut(&p.session_ref)

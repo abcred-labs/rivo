@@ -36,7 +36,7 @@ rivo-i18n = { path = "../i18n" }
 rivo-policy = { path = "../policy" }
 rivo-session = { path = "../session" }
 rivo-storage = { path = "../storage" }
- rivo-telemetry = { path = "../telemetry" }
+rivo-telemetry = { path = "../telemetry" }
 rivo-tui = { path = "../tui" }
 rivo-tools = { path = "../tools" }
 crossterm.workspace = true
@@ -56,14 +56,15 @@ toml.workspace = true
 tokio.workspace = true
 zip.workspace = true
 zeroize.workspace = true
+
+[target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_System_Console", "Win32_Foundation"] }
 
-[build-dependencies]
+[target.'cfg(windows)'.build-dependencies]
 winresource = "0.1.31"
 
 [dev-dependencies]
 async-trait.workspace = true
-rivo-core = { path = "../core" }
 rivo-test-support = { path = "../test-support" }
 portable-pty = "0.9"
 serde_json.workspace = true

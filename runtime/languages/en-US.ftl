@@ -390,6 +390,7 @@ cli-root-help = Rivo — General Agent CLI
     Commands:
       run          Run a task
       tui          Open the interactive terminal workspace
+      workspace    Manage local workspaces
       config       Manage Vendor, Model, Provider and Credential
       language     Manage local UI language files
       sessions     View, resume or delete local sessions

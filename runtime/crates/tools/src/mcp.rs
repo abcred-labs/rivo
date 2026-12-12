@@ -307,6 +307,10 @@ impl McpClient {
                     .stdout(Stdio::piped())
                     .stderr(Stdio::null())
                     .kill_on_drop(true);
+                command.env_clear();
+                for name in crate::shell_base_environment_names() {
+                    crate::copy_environment(&mut command, name);
+                }
                 if let Some(cwd) = cwd {
                     command.current_dir(cwd);
                 }
@@ -358,7 +362,8 @@ impl McpClient {
                             .into(),
                     ));
                 }
-                validate_http_host(&parsed, local_fixture || unrestricted).await?;
+                let resolved_addrs =
+                    validate_http_host(&parsed, local_fixture || unrestricted).await?;
                 let mut headers = BTreeMap::new();
                 for (header, env) in header_env {
                     headers.insert(
@@ -376,6 +381,8 @@ impl McpClient {
                 {
                     let oauth_http = reqwest::Client::builder()
                         .timeout(Duration::from_secs(30))
+                        .redirect(reqwest::redirect::Policy::none())
+                        .no_proxy()
                         .build()
                         .map_err(|e| McpError::Protocol(e.to_string()))?;
                     // auto_login 决定缺失/刷新失败时是否交互登录；非交互上下文（无 login 实现）即报错不阻塞。
@@ -401,9 +408,16 @@ impl McpClient {
                 {
                     headers.insert(name, value);
                 }
-                let client = reqwest::Client::builder()
+                let mut client_builder = reqwest::Client::builder()
                     .timeout(Duration::from_secs(60))
                     .redirect(reqwest::redirect::Policy::none())
+                    .no_proxy();
+                if let Some(host) = parsed.host_str() {
+                    if !(resolved_addrs.is_empty() || local_fixture || unrestricted) {
+                        client_builder = client_builder.resolve_to_addrs(host, &resolved_addrs);
+                    }
+                }
+                let client = client_builder
                     .build()
                     .map_err(|e| McpError::Protocol(e.to_string()))?;
                 Ok(Self::StreamableHttp {
@@ -985,17 +999,21 @@ async fn read_mcp_line<R: AsyncRead + Unpin>(reader: &mut R) -> Result<Option<Ve
     }
 }
 
-async fn validate_http_host(url: &reqwest::Url, allow_localhost: bool) -> Result<(), McpError> {
+async fn validate_http_host(
+    url: &reqwest::Url,
+    allow_localhost: bool,
+) -> Result<Vec<std::net::SocketAddr>, McpError> {
     let host = url
         .host_str()
         .ok_or_else(|| McpError::Protocol("MCP URL 缺少主机名".into()))?;
     let port = url
         .port_or_known_default()
         .ok_or_else(|| McpError::Protocol("MCP URL 缺少端口".into()))?;
-    let addresses = lookup_host((host, port))
+    let addresses: Vec<std::net::SocketAddr> = lookup_host((host, port))
         .await
-        .map_err(|error| McpError::Protocol(error.to_string()))?;
-    for address in addresses {
+        .map_err(|error| McpError::Protocol(error.to_string()))?
+        .collect();
+    for address in &addresses {
         if !allow_localhost && is_private_address(address.ip()) {
             return Err(McpError::Protocol(format!(
                 "MCP URL 解析到受限地址 {}",
@@ -1003,21 +1021,11 @@ async fn validate_http_host(url: &reqwest::Url, allow_localhost: bool) -> Result
             )));
         }
     }
-    Ok(())
+    Ok(addresses)
 }
 
 fn is_private_address(address: std::net::IpAddr) -> bool {
-    match address {
-        std::net::IpAddr::V4(ip) => {
-            ip.is_private() || ip.is_loopback() || ip.is_link_local() || ip.is_unspecified()
-        }
-        std::net::IpAddr::V6(ip) => {
-            ip.is_loopback()
-                || ip.is_unspecified()
-                || (ip.segments()[0] & 0xfe00) == 0xfc00
-                || (ip.segments()[0] & 0xffc0) == 0xfe80
-        }
-    }
+    crate::web::is_private(address)
 }
 
 async fn read_response_limited(

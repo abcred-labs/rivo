@@ -93,6 +93,16 @@ impl PairingRegistry {
         if !valid_sha256(server_spki_sha256) || csr_pem.len() > 32 * 1024 {
             return Err(ServerError::InvalidPairing);
         }
+        const MAX_PENDING_PAIRINGS: usize = 64;
+        self.expire(now_unix);
+        if self.pending.len() >= MAX_PENDING_PAIRINGS {
+            self.pending.retain(|_, entry| {
+                !matches!(entry.state, PairingState::Expired | PairingState::Rejected)
+            });
+            if self.pending.len() >= MAX_PENDING_PAIRINGS {
+                return Err(ServerError::InvalidPairing);
+            }
+        }
         let key = verifying_key_from_csr(csr_pem)?;
         let key_der = key
             .to_public_key_der()
@@ -183,7 +193,14 @@ impl PairingRegistry {
                 ServerError::PairingNotApproved
             });
         }
-        if hex::encode(Sha256::digest(token)) != pairing.claim_token_sha256 {
+        let computed_hash = hex::encode(Sha256::digest(token));
+        let expected_hash = pairing.claim_token_sha256.as_bytes();
+        let diff = computed_hash
+            .as_bytes()
+            .iter()
+            .zip(expected_hash.iter())
+            .fold(0_u8, |acc, (left, right)| acc | (left ^ right));
+        if computed_hash.len() != expected_hash.len() || diff != 0 {
             return Err(ServerError::InvalidPairing);
         }
         verify_claim_proof(

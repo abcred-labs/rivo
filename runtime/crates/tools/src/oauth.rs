@@ -327,11 +327,50 @@ pub trait AuthorizationPrompt: Send + Sync {
     ) -> Result<String, OAuthError>;
 }
 
+const MAX_OAUTH_JSON_BYTES: usize = 1024 * 1024;
+
+fn validate_oauth_endpoint_url(url_str: &str) -> Result<reqwest::Url, OAuthError> {
+    let parsed = reqwest::Url::parse(url_str)
+        .map_err(|error| OAuthError::Protocol(format!("无效 OAuth URL: {error}")))?;
+    if !parsed.username().is_empty() || parsed.password().is_some() {
+        return Err(OAuthError::Protocol("OAuth URL 不允许包含 userinfo".into()));
+    }
+    let is_loopback = matches!(
+        parsed.host_str(),
+        Some("127.0.0.1" | "localhost" | "::1" | "[::1]")
+    );
+    if parsed.scheme() != "https" && !(parsed.scheme() == "http" && is_loopback) {
+        return Err(OAuthError::Protocol(format!(
+            "OAuth URL 必须使用 HTTPS（本地回环测试除外）: {}",
+            parsed.scheme()
+        )));
+    }
+    Ok(parsed)
+}
+
+async fn read_json_limited<T: serde::de::DeserializeOwned>(
+    mut response: reqwest::Response,
+) -> Result<T, OAuthError> {
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|error| OAuthError::Network(error.to_string()))?
+    {
+        if bytes.len().saturating_add(chunk.len()) > MAX_OAUTH_JSON_BYTES {
+            return Err(OAuthError::Protocol("OAuth 响应体超过 1 MiB 上限".into()));
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    serde_json::from_slice(&bytes).map_err(|error| OAuthError::Protocol(error.to_string()))
+}
+
 /// 拉取受保护资源元数据（RFC 9728）。
 pub async fn fetch_protected_resource_metadata(
     http: &reqwest::Client,
     metadata_url: &str,
 ) -> Result<ProtectedResourceMetadata, OAuthError> {
+    validate_oauth_endpoint_url(metadata_url)?;
     let response = http
         .get(metadata_url)
         .send()
@@ -343,10 +382,7 @@ pub async fn fetch_protected_resource_metadata(
             response.status()
         )));
     }
-    response
-        .json()
-        .await
-        .map_err(|error| OAuthError::Protocol(error.to_string()))
+    read_json_limited(response).await
 }
 
 /// 拉取授权服务器元数据（RFC 8414）。按候选 URL 逐个尝试，兼容 Entra/ADO 的 OIDC 与 oauth 变体。
@@ -354,8 +390,13 @@ pub async fn fetch_authorization_server_metadata(
     http: &reqwest::Client,
     issuer: &str,
 ) -> Result<AuthorizationServerMetadata, OAuthError> {
+    validate_oauth_endpoint_url(issuer)?;
     let mut last_error = OAuthError::Protocol("授权服务器元数据发现无可用候选 URL".into());
     for url in authorization_server_metadata_candidates(issuer) {
+        if let Err(error) = validate_oauth_endpoint_url(&url) {
+            last_error = error;
+            continue;
+        }
         let response = match http.get(&url).send().await {
             Ok(response) => response,
             Err(error) => {
@@ -368,10 +409,10 @@ pub async fn fetch_authorization_server_metadata(
                 OAuthError::Protocol(format!("授权服务器元数据 HTTP {}", response.status()));
             continue;
         }
-        match response.json::<AuthorizationServerMetadata>().await {
+        match read_json_limited::<AuthorizationServerMetadata>(response).await {
             Ok(metadata) => return Ok(metadata),
             Err(error) => {
-                last_error = OAuthError::Protocol(error.to_string());
+                last_error = error;
                 continue;
             }
         }
@@ -387,6 +428,7 @@ pub async fn register_client(
     client_name: &str,
     scopes: &[String],
 ) -> Result<RegisteredClient, OAuthError> {
+    validate_oauth_endpoint_url(registration_endpoint)?;
     let mut body = serde_json::json!({
         "client_name": client_name,
         "redirect_uris": [redirect_uri],
@@ -409,10 +451,7 @@ pub async fn register_client(
             response.status()
         )));
     }
-    response
-        .json()
-        .await
-        .map_err(|error| OAuthError::Protocol(error.to_string()))
+    read_json_limited(response).await
 }
 
 /// 构造授权端点 URL（含 PKCE challenge、state、RFC 8707 resource 指示器）。
@@ -656,33 +695,47 @@ impl LoopbackAuthorizer {
         &self.redirect_uri
     }
 
-    /// 阻塞等待单次回调 GET，返回其完整 URL。
+    /// 阻塞等待单次回调 GET，返回其完整 URL（忽略 `/favicon.ico` 等无关请求，总超时 5 分钟）。
     pub async fn wait_for_callback(&self) -> Result<String, OAuthError> {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
-        let (mut stream, _) = self
-            .listener
-            .accept()
-            .await
-            .map_err(|error| OAuthError::Network(error.to_string()))?;
-        let mut buffer = [0_u8; 8192];
-        let read = stream
-            .read(&mut buffer)
-            .await
-            .map_err(|error| OAuthError::Network(error.to_string()))?;
-        let request = String::from_utf8_lossy(&buffer[..read]);
-        let path = request
-            .lines()
-            .next()
-            .and_then(|line| line.split_whitespace().nth(1))
-            .ok_or_else(|| OAuthError::Protocol("回调请求行无法解析".into()))?;
-        let body = "<html><body>授权完成，可关闭此页返回终端。</body></html>";
-        let response = format!(
-            "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\r\n{}",
-            body.len(),
-            body
-        );
-        let _ = stream.write_all(response.as_bytes()).await;
-        Ok(format!("http://127.0.0.1{path}"))
+        let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(300);
+        loop {
+            let remaining = deadline
+                .checked_duration_since(tokio::time::Instant::now())
+                .ok_or_else(|| OAuthError::Network("等待 OAuth 回调超时".into()))?;
+            let (mut stream, _) = tokio::time::timeout(remaining, self.listener.accept())
+                .await
+                .map_err(|_| OAuthError::Network("等待 OAuth 回调超时".into()))?
+                .map_err(|error| OAuthError::Network(error.to_string()))?;
+            let mut buffer = [0_u8; 8192];
+            let read =
+                tokio::time::timeout(std::time::Duration::from_secs(10), stream.read(&mut buffer))
+                    .await
+                    .map_err(|_| OAuthError::Network("读取 OAuth 回调超时".into()))?
+                    .map_err(|error| OAuthError::Network(error.to_string()))?;
+            let request = String::from_utf8_lossy(&buffer[..read]);
+            let Some(path) = request
+                .lines()
+                .next()
+                .and_then(|line| line.split_whitespace().nth(1))
+            else {
+                continue;
+            };
+            if !path.starts_with("/callback") {
+                let not_found =
+                    "HTTP/1.1 404 Not Found\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
+                let _ = stream.write_all(not_found.as_bytes()).await;
+                continue;
+            }
+            let body = "<html><body>授权完成，可关闭此页返回终端。</body></html>";
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\r\n{}",
+                body.len(),
+                body
+            );
+            let _ = stream.write_all(response.as_bytes()).await;
+            return Ok(format!("http://127.0.0.1{path}"));
+        }
     }
 }
 

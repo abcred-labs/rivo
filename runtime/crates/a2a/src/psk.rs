@@ -112,7 +112,11 @@ impl PskHandshake {
 }
 
 pub fn verify_proof(expected: &[u8; 32], received: &[u8; 32]) -> Result<(), PskError> {
-    if expected == received {
+    let diff = expected
+        .iter()
+        .zip(received.iter())
+        .fold(0_u8, |acc, (left, right)| acc | (left ^ right));
+    if diff == 0 {
         Ok(())
     } else {
         Err(PskError::ProofMismatch)

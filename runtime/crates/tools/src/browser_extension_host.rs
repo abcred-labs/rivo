@@ -93,6 +93,7 @@ pub async fn run() -> Result<(), ExtensionBrowserError> {
             // the Rivo client select the instance by the hello identity instead
             // of making the second profile fail during host startup.
             .first_pipe_instance(false)
+            .reject_remote_clients(true)
             .create(&pipe_name)
             .map_err(|e| ExtensionBrowserError::Connection(e.to_string()))?;
         tokio::select! {

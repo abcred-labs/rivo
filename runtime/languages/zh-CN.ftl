@@ -390,6 +390,7 @@ cli-root-help = Rivo —— 通用 Agent CLI
     命令：
       run          运行任务
       tui          打开交互式终端工作区
+      workspace    管理本地工作区
       config       管理 Vendor、Model、Provider 和 Credential
       language     管理本地 UI 语言文件
       sessions     查看、恢复或删除本地会话

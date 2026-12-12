@@ -1650,126 +1650,6 @@ struct PendingElicitationState {
 /// `Intent::RespondInteraction.value` 取此哨兵值表示用户拒绝向 server 提供信息。
 const ELICIT_DECLINE_ID: &str = "__mcp_elicit_decline__";
 
-/* interaction helpers live in interaction.rs */
-/*
-    let mut body = if pending.message.trim().is_empty() {
-        format!("MCP server {} 请求补充信息", pending.server)
-    } else {
-        pending.message.clone()
-    };
-    if let Some(props) = pending
-        .requested_schema
-        .get("properties")
-        .and_then(|value| value.as_object())
-    {
-        if !props.is_empty() {
-            let required = pending
-                .requested_schema
-                .get("required")
-                .and_then(|value| value.as_array())
-                .map(|items| {
-                    items
-                        .iter()
-                        .filter_map(|value| value.as_str())
-                        .collect::<HashSet<_>>()
-                })
-                .unwrap_or_default();
-            body.push_str("\n\n请提供以下字段：");
-            for (name, spec) in props {
-                let ty = spec
-                    .get("type")
-                    .and_then(|value| value.as_str())
-                    .unwrap_or("string");
-                let desc = spec
-                    .get("description")
-                    .and_then(|value| value.as_str())
-                    .unwrap_or("");
-                let flag = if required.contains(name.as_str()) {
-                    "必填"
-                } else {
-                    "可选"
-                };
-                let separator = if desc.is_empty() { "" } else { "：" };
-                body.push_str(&format!("\n- {name}（{ty}，{flag}）{separator}{desc}"));
-            }
-            if props.len() > 1 {
-                body.push_str("\n\n可直接输入 JSON 对象作答。");
-            }
-        }
-    }
-    InteractionRequest {
-        request_id: pending.request_id.clone(),
-        title: format!("MCP server {} 请求输入", pending.server),
-        body,
-        options: vec![InteractionOption {
-            id: ELICIT_DECLINE_ID.into(),
-            label: "拒绝".into(),
-            description: "不向该 MCP server 提供任何信息".into(),
-        }],
-        allow_freeform: true,
-    }
-}
-
-/// 把用户对交互请求的答复映射为 elicitation 处置：哨兵 → decline；空白 → cancel；否则按 schema
-/// 归一化为 accept 内容。
-fn interaction_outcome(
-    value: String,
-    schema: &serde_json::Value,
-) -> rivo_agent::ElicitationOutcome {
-    use rivo_agent::ElicitationOutcome;
-    if value == ELICIT_DECLINE_ID {
-        return ElicitationOutcome::Decline;
-    }
-    if value.trim().is_empty() {
-        return ElicitationOutcome::Cancel;
-    }
-    ElicitationOutcome::Accept(elicitation_content(&value, schema))
-}
-
-/// 依据 requestedSchema 把用户的字符串答复归一化为结构化 content。用户可直接输入 JSON 对象；
-/// 单字段 schema 时按字段名与类型强转；其余情形回退为 `{"value": <原文>}`。
-fn elicitation_content(value: &str, schema: &serde_json::Value) -> serde_json::Value {
-    if let Ok(parsed) = serde_json::from_str::<serde_json::Value>(value) {
-        if parsed.is_object() {
-            return parsed;
-        }
-    }
-    if let Some(props) = schema.get("properties").and_then(|value| value.as_object()) {
-        if props.len() == 1 {
-            let (field, spec) = props.iter().next().expect("单字段 schema");
-            let mut map = serde_json::Map::new();
-            map.insert(field.clone(), coerce_scalar(value, spec));
-            return serde_json::Value::Object(map);
-        }
-    }
-    serde_json::json!({ "value": value })
-}
-
-/// 依据字段的 JSON Schema 类型对用户输入做最小类型强转；失败则保留字符串。
-fn coerce_scalar(value: &str, spec: &serde_json::Value) -> serde_json::Value {
-    match spec.get("type").and_then(|value| value.as_str()) {
-        Some("integer") => value
-            .trim()
-            .parse::<i64>()
-            .map(serde_json::Value::from)
-            .unwrap_or_else(|_| serde_json::Value::String(value.to_owned())),
-        Some("number") => value
-            .trim()
-            .parse::<f64>()
-            .ok()
-            .and_then(serde_json::Number::from_f64)
-            .map(serde_json::Value::Number)
-            .unwrap_or_else(|| serde_json::Value::String(value.to_owned())),
-        Some("boolean") => match value.trim().to_ascii_lowercase().as_str() {
-            "true" | "yes" | "1" => serde_json::Value::Bool(true),
-            "false" | "no" | "0" => serde_json::Value::Bool(false),
-            _ => serde_json::Value::String(value.to_owned()),
-        },
-        _ => serde_json::Value::String(value.to_owned()),
-    }
-}
-*/
-
 impl Session {
     /// Explicitly close the session's durable storage. Callers must first stop
     /// all channel drivers so the Session and Store references are unique.
@@ -1967,13 +1847,13 @@ impl Session {
         *self
             .session_messenger
             .lock()
-            .expect("session messenger lock poisoned") = messenger;
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = messenger;
     }
 
     fn session_messenger(&self) -> Option<Arc<dyn SessionMessenger>> {
         self.session_messenger
             .lock()
-            .expect("session messenger lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone()
     }
 
@@ -5004,10 +4884,39 @@ fn write_media_index(session_id: &str, index: &MediaAssetIndex) -> Result<(), St
     let bytes =
         serde_json::to_vec(index).map_err(|error| format!("序列化媒体索引失败: {error}"))?;
     std::fs::write(&temporary, bytes).map_err(|error| format!("写入媒体索引失败: {error}"))?;
-    if path.exists() {
-        std::fs::remove_file(&path).map_err(|error| format!("替换媒体索引失败: {error}"))?;
+    #[cfg(not(windows))]
+    {
+        std::fs::rename(&temporary, &path).map_err(|error| format!("提交媒体索引失败: {error}"))
     }
-    std::fs::rename(&temporary, &path).map_err(|error| format!("提交媒体索引失败: {error}"))
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        let source = temporary
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect::<Vec<_>>();
+        let destination = path
+            .as_os_str()
+            .encode_wide()
+            .chain(std::iter::once(0))
+            .collect::<Vec<_>>();
+        unsafe {
+            if MoveFileExW(
+                source.as_ptr(),
+                destination.as_ptr(),
+                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+            ) == 0
+            {
+                let _ = std::fs::remove_file(&temporary);
+                return Err(format!(
+                    "提交媒体索引失败: {}",
+                    std::io::Error::last_os_error()
+                ));
+            }
+        }
+        Ok(())
+    }
 }
 
 fn prune_media_index(session_id: &str, index: &mut MediaAssetIndex) -> Result<bool, String> {
@@ -5747,91 +5656,6 @@ async fn retain_final_answer(
         .await
         .push(Message::text(Role::Assistant, text));
 }
-
-/*
-fn append_message_legacy(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
-    session_id: &str,
-    turn_id: &str,
-    role: &str,
-    body: &str,
-    api_keys: &[String],
-) -> Result<(), String> {
-    let Some(store) = storage else {
-        return Ok(());
-    };
-    let store = storage_lock(store).map_err(|error| error.to_string())?;
-    let sequence = store
-        .next_message_sequence(session_id)
-        .map_err(|error| error.to_string())?;
-    let safe_body =
-        rivo_telemetry::redact_api_keys(&serde_json::Value::String(body.to_owned()), api_keys)
-            .as_str()
-            .unwrap_or(body)
-            .to_owned();
-        store
-            .append_message(&rivo_storage::StoredMessage {
-            session_id: session_id.into(),
-            turn_id: turn_id.into(),
-            sequence,
-            role: role.into(),
-            body: safe_body,
-        })
-        .map_err(|error| error.to_string())
-}
-
-fn recall_memories_legacy(
-    store: &Arc<Mutex<rivo_storage::Store>>,
-    workspace: &str,
-    mode: &str,
-) -> Result<Vec<rivo_storage::Memory>, rivo_storage::StorageError> {
-    storage_lock(store)?.recall(workspace, mode, 5)
-}
-
-fn next_event_sequence_legacy(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
-    session_id: &str,
-) -> Result<u64, String> {
-    let Some(store) = storage else {
-        return Ok(0);
-    };
-    storage_lock(store)
-        .map_err(|error| error.to_string())?
-        .next_event_sequence(session_id)
-        .map_err(|error| error.to_string())
-}
-
-fn persist_standalone_event_legacy(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
-    session_id: &str,
-    turn_id: &str,
-    event: &AgentEvent,
-) -> Result<(), String> {
-    let Some(store) = storage else {
-        return Ok(());
-    };
-    let value = serde_json::to_value(event).map_err(|error| error.to_string())?;
-    let kind = value
-        .get("type")
-        .and_then(serde_json::Value::as_str)
-        .unwrap_or("event")
-        .to_owned();
-    let body = value.to_string();
-    let store = storage_lock(store).map_err(|error| error.to_string())?;
-    let sequence = store
-        .next_event_sequence(session_id)
-        .map_err(|error| error.to_string())?;
-    store
-        .append_event(&rivo_storage::StoredEvent {
-            session_id: session_id.into(),
-            turn_id: turn_id.into(),
-            sequence,
-            kind,
-            body,
-        })
-        .map_err(|error| error.to_string())
-}
-*/
 
 async fn emit_preflight_started(
     sender: &tokio::sync::mpsc::Sender<AgentEvent>,
@@ -8748,7 +8572,6 @@ vendor = "openai"
         let policy = rivo_policy::PolicyEvaluator::new(workspace.path()).unwrap();
         let agent = Arc::new(rivo_agent::Agent::new(
             Arc::new(MockLlm::from_responses([
-                Ok(tool_message.clone()),
                 Ok(tool_message.clone()),
                 Ok(final_message),
                 Ok(tool_message),

@@ -21,12 +21,20 @@ pub(crate) struct PskBootstrapResponse {
 pub(crate) async fn bounded_body(
     request: Request<Incoming>,
 ) -> Result<String, Response<Full<Bytes>>> {
-    let bytes = request
-        .into_body()
-        .collect()
-        .await
-        .map_err(|_| empty_response(StatusCode::BAD_REQUEST))?
-        .to_bytes();
+    let limited = http_body_util::Limited::new(request.into_body(), MAX_MESSAGE_BYTES);
+    let collected = match limited.collect().await {
+        Ok(collected) => collected,
+        Err(error) => {
+            if error
+                .downcast_ref::<http_body_util::LengthLimitError>()
+                .is_some()
+            {
+                return Err(empty_response(StatusCode::PAYLOAD_TOO_LARGE));
+            }
+            return Err(empty_response(StatusCode::BAD_REQUEST));
+        }
+    };
+    let bytes = collected.to_bytes();
     if bytes.len() > MAX_MESSAGE_BYTES {
         return Err(empty_response(StatusCode::PAYLOAD_TOO_LARGE));
     }

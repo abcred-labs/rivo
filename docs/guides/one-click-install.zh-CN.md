@@ -50,8 +50,11 @@ irm https://github-mirror.abc.red/abcred-labs/rivo/releases/latest/download/rivo
 rivo --version
 ```
 
-安装器逐跳跟随 HTTPS 重定向，并把每一跳改写到对应镜像。镜像只加速传输：manifest 与归档仍按
-预期名称和 SHA-256 校验，镜像返回被篡改的内容会被拒绝。两个变量都必须是 `https://` 地址，
+安装器逐跳跟随 HTTPS 重定向，并把每一跳改写到对应镜像。归档仍会按下载到的 manifest 和
+`.sha256` 校验；需注意配置 `RIVO_GITHUB_MIRROR` 会同时将 manifest 与 `.sha256` 路由至该镜像
+（信任边界包含镜像运营方），仅配置 `RIVO_RELEASE_ASSETS_MIRROR` 时则仍直接从 `github.com`
+获取 manifest。如需独立锚定 GitHub 构建溯源，请对归档执行
+`gh attestation verify <archive> --repo abcred-labs/rivo`。两个变量都必须是 `https://` 地址，
 可单独使用。`--base-url` 是另一回事：它指向自建的目录布局
 （`<platform>-<arch>/release-manifest.json`），不是 GitHub 代理。
 

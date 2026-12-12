@@ -474,6 +474,18 @@ impl PolicyEvaluator {
                 || (matches!(profile, PolicyProfile::Medium)
                     && matches!(operation, Operation::Read)))
         {
+            if matches!(profile, PolicyProfile::Medium) && matches!(operation, Operation::Read) {
+                for target in targets {
+                    let lexical = if target.is_absolute() {
+                        normalize_lexical(target)?
+                    } else {
+                        normalize_lexical(&self.workspace_root.join(target))?
+                    };
+                    if is_rivo_credential_path(&lexical) {
+                        return Err(PolicyError::WorkspaceEscape(target.display().to_string()));
+                    }
+                }
+            }
             return Ok(());
         }
         for target in targets {
@@ -482,17 +494,18 @@ impl PolicyEvaluator {
             } else {
                 normalize_lexical(&self.workspace_root.join(target))?
             };
+            if is_rivo_credential_path(&lexical) {
+                return Err(PolicyError::WorkspaceEscape(target.display().to_string()));
+            }
             if !lexical.starts_with(&self.workspace_root) {
                 return Err(PolicyError::WorkspaceEscape(target.display().to_string()));
             }
-            if let Some(existing) = nearest_existing_path(&lexical) {
-                let canonical = existing
-                    .canonicalize()
-                    .map_err(|_| PolicyError::WorkspaceEscape(target.display().to_string()))?;
-                if !canonical.starts_with(&self.canonical_workspace) {
-                    return Err(PolicyError::WorkspaceEscape(target.display().to_string()));
-                }
-            }
+            validate_workspace_symlinks(
+                &self.workspace_root,
+                &self.canonical_workspace,
+                &lexical,
+                target,
+            )?;
         }
         Ok(())
     }
@@ -508,6 +521,9 @@ pub fn resolve_read_path(
     } else {
         normalize_lexical(&constraints.workspace_root.join(path))?
     };
+    if is_rivo_credential_path(&resolved) {
+        return Err(PolicyError::WorkspaceEscape(path.display().to_string()));
+    }
     if matches!(constraints.read_path_scope, PathScope::WorkspaceOnly) {
         if !resolved.starts_with(&constraints.workspace_root) {
             return Err(PolicyError::WorkspaceEscape(path.display().to_string()));
@@ -516,14 +532,12 @@ pub fn resolve_read_path(
             .workspace_root
             .canonicalize()
             .map_err(|error| PolicyError::InvalidWorkspace(error.to_string()))?;
-        if let Some(existing) = nearest_existing_path(&resolved) {
-            let canonical = existing
-                .canonicalize()
-                .map_err(|_| PolicyError::WorkspaceEscape(path.display().to_string()))?;
-            if !canonical.starts_with(canonical_workspace) {
-                return Err(PolicyError::WorkspaceEscape(path.display().to_string()));
-            }
-        }
+        validate_workspace_symlinks(
+            &constraints.workspace_root,
+            &canonical_workspace,
+            &resolved,
+            path,
+        )?;
     }
     Ok(resolved)
 }
@@ -546,14 +560,12 @@ pub fn resolve_mutate_path(
             .workspace_root
             .canonicalize()
             .map_err(|error| PolicyError::InvalidWorkspace(error.to_string()))?;
-        if let Some(existing) = nearest_existing_path(&resolved) {
-            let canonical = existing
-                .canonicalize()
-                .map_err(|_| PolicyError::WorkspaceEscape(path.display().to_string()))?;
-            if !canonical.starts_with(canonical_workspace) {
-                return Err(PolicyError::WorkspaceEscape(path.display().to_string()));
-            }
-        }
+        validate_workspace_symlinks(
+            &constraints.workspace_root,
+            &canonical_workspace,
+            &resolved,
+            path,
+        )?;
     }
     Ok(resolved)
 }
@@ -585,7 +597,8 @@ pub fn session_grant_key(request: &ToolRequest) -> Option<&'static str> {
         Operation::TextPatch | Operation::Write | Operation::Move | Operation::Delete => {
             Some("workspace_file_mutation")
         }
-        Operation::Process | Operation::Shell => Some("workspace_process_execution"),
+        // Shell 解释器命令必须逐次确认，不允许通过 run_process 会话授权静默提权。
+        Operation::Process => Some("workspace_process_execution"),
         _ => None,
     }
 }
@@ -626,16 +639,76 @@ fn normalize_lexical(path: &Path) -> Result<PathBuf, PolicyError> {
     Ok(result)
 }
 
-fn nearest_existing_path(path: &Path) -> Option<PathBuf> {
-    let mut current = path.to_path_buf();
-    loop {
-        if current.exists() {
-            return Some(current);
-        }
-        if !current.pop() {
-            return None;
+fn is_rivo_credential_path(path: &Path) -> bool {
+    let Some(file_name) = path.file_name().and_then(|value| value.to_str()) else {
+        return false;
+    };
+    if !file_name.eq_ignore_ascii_case("credentials.toml") {
+        return false;
+    }
+    path.parent()
+        .and_then(|parent| parent.file_name())
+        .and_then(|value| value.to_str())
+        .is_some_and(|dir| dir.eq_ignore_ascii_case(".rivo") || dir.eq_ignore_ascii_case("rivo"))
+}
+
+fn validate_workspace_symlinks(
+    workspace_root: &Path,
+    canonical_workspace: &Path,
+    lexical: &Path,
+    original: &Path,
+) -> Result<(), PolicyError> {
+    let relative = lexical
+        .strip_prefix(workspace_root)
+        .map_err(|_| PolicyError::WorkspaceEscape(original.display().to_string()))?;
+    let mut current = canonical_workspace.to_path_buf();
+    for component in relative.components() {
+        let Component::Normal(part) = component else {
+            continue;
+        };
+        let next = current.join(part);
+        match std::fs::symlink_metadata(&next) {
+            Ok(metadata) if metadata.file_type().is_symlink() => {
+                if let Ok(canonical) = std::fs::canonicalize(&next) {
+                    if !canonical.starts_with(canonical_workspace) {
+                        return Err(PolicyError::WorkspaceEscape(original.display().to_string()));
+                    }
+                    current = canonical;
+                } else {
+                    let link_target = std::fs::read_link(&next).map_err(|_| {
+                        PolicyError::WorkspaceEscape(original.display().to_string())
+                    })?;
+                    let resolved_target = if link_target.is_absolute() {
+                        normalize_lexical(&link_target)?
+                    } else {
+                        normalize_lexical(&current.join(link_target))?
+                    };
+                    if !resolved_target.starts_with(canonical_workspace) {
+                        return Err(PolicyError::WorkspaceEscape(original.display().to_string()));
+                    }
+                    current = resolved_target;
+                }
+            }
+            Ok(_) => {
+                let canonical = std::fs::canonicalize(&next)
+                    .map_err(|_| PolicyError::WorkspaceEscape(original.display().to_string()))?;
+                if !canonical.starts_with(canonical_workspace) {
+                    return Err(PolicyError::WorkspaceEscape(original.display().to_string()));
+                }
+                current = canonical;
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                current = next;
+            }
+            Err(_) => {
+                return Err(PolicyError::WorkspaceEscape(original.display().to_string()));
+            }
         }
     }
+    if !current.starts_with(canonical_workspace) {
+        return Err(PolicyError::WorkspaceEscape(original.display().to_string()));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1104,20 +1177,35 @@ mod tests {
             };
             assert_eq!(session_grant_key(&request), Some("workspace_file_mutation"));
         }
-        for operation in [Operation::Process, Operation::Shell] {
-            let request = ToolRequest {
-                operation,
-                ..ToolRequest::read("run_process", "file.txt")
-            };
-            assert_eq!(
-                session_grant_key(&request),
-                Some("workspace_process_execution")
-            );
-        }
+        let process_request = ToolRequest {
+            operation: Operation::Process,
+            ..ToolRequest::read("run_process", "file.txt")
+        };
+        assert_eq!(
+            session_grant_key(&process_request),
+            Some("workspace_process_execution")
+        );
+        let shell_request = ToolRequest {
+            operation: Operation::Shell,
+            ..ToolRequest::read("shell_exec", "file.txt")
+        };
+        assert_eq!(session_grant_key(&shell_request), None);
         assert_eq!(
             session_grant_key(&ToolRequest::read("read_file", "file.txt")),
             None
         );
+    }
+
+    #[test]
+    fn medium_profile_blocks_reading_rivo_credentials_file() {
+        let workspace = tempfile::tempdir().unwrap();
+        let policy = PolicyEvaluator::new(workspace.path()).unwrap();
+        let creds_path = workspace.path().join(".rivo").join("credentials.toml");
+        let request = ToolRequest::read("read_file", &creds_path);
+        assert!(matches!(
+            policy.evaluate(PolicyProfile::Medium, CapabilityProfile::Research, &request),
+            PolicyDecision::Deny { .. }
+        ));
     }
 
     #[test]
@@ -1265,8 +1353,8 @@ mod tests {
         assert!(resolve_read_path(&constraints, Path::new("../outside.txt")).is_err());
         assert!(resolve_mutate_path(&constraints, Path::new("../outside.txt")).is_err());
         assert_eq!(
-            nearest_existing_path(&workspace.path().join("nested/missing/leaf.txt")),
-            Some(workspace.path().join("nested"))
+            resolve_mutate_path(&constraints, Path::new("nested/missing/leaf.txt")).unwrap(),
+            workspace.path().join("nested/missing/leaf.txt")
         );
         assert_eq!(
             normalize_lexical(Path::new("nested/../nested/file.txt")).unwrap(),

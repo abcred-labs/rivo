@@ -1,6 +1,6 @@
 use fs2::FileExt;
 use rand_core::{OsRng, RngCore};
-use rivo_a2a::{A2aPeerId, A2aTaskId, A2aTaskState, A2aTrustSnapshot, A2aTrustState};
+use rivo_core::a2a::{A2aPeerId, A2aTaskId, A2aTaskState, A2aTrustSnapshot, A2aTrustState};
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -1374,12 +1374,17 @@ impl Store {
         let path = path.as_ref().to_path_buf();
         let database_lease = acquire_database_lease(&path, false)?;
         let connection = Connection::open(&path)?;
+        connection.busy_timeout(std::time::Duration::from_millis(5000))?;
         let store = Self {
             connection,
             path,
             _database_lease: database_lease,
         };
         store.initialize_schema()?;
+        let _: Result<String, _> =
+            store
+                .connection
+                .query_row("PRAGMA journal_mode = WAL;", [], |row| row.get(0));
         store.ensure_session_messages_table()?;
         store.ensure_sidecar_tables()?;
         store.mark_interrupted_agent_tasks()?;
@@ -1407,12 +1412,17 @@ impl Store {
         let path = path.as_ref().to_path_buf();
         let database_lease = acquire_database_lease(&path, false)?;
         let connection = Connection::open(&path)?;
+        connection.busy_timeout(std::time::Duration::from_millis(5000))?;
         let store = Self {
             connection,
             path,
             _database_lease: database_lease,
         };
         store.initialize_schema()?;
+        let _: Result<String, _> =
+            store
+                .connection
+                .query_row("PRAGMA journal_mode = WAL;", [], |row| row.get(0));
         store.ensure_session_messages_table()?;
         store.ensure_sidecar_tables()?;
         Ok(store)
@@ -4570,10 +4580,11 @@ mod tests {
             std::fs::read_dir(directory.path())
                 .unwrap()
                 .filter_map(Result::ok)
-                .filter(|entry| entry
-                    .file_name()
-                    .to_string_lossy()
-                    .starts_with("rivo-schema-17-backup-"))
+                .filter(|entry| {
+                    let name = entry.file_name();
+                    let name = name.to_string_lossy();
+                    name.starts_with("rivo-schema-17-backup-") && name.ends_with(".db")
+                })
                 .count(),
             1
         );
@@ -5651,7 +5662,7 @@ mod tests {
                 agent_card_id: "card-1".into(),
                 agent_card_jcs_sha256: "b".repeat(64),
                 allowed_skills: ["research".into()].into_iter().collect(),
-                spec_revision: rivo_a2a::SPEC_REVISION.into(),
+                spec_revision: rivo_core::a2a::SPEC_REVISION.into(),
                 wire_protocol_version: "1.0".into(),
                 status: state,
                 approved_at: "2026-07-31T00:00:00Z".into(),

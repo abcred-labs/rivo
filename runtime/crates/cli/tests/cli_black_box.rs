@@ -3122,9 +3122,6 @@ fn e2e_cli_non_tty_denies_mutation_and_manifest_allows_only_exact_call() {
 
     let allowed_server = ScriptedHttpServer::start(vec![
         HttpResponse::sse(write_file_tool_stream("approved.txt", "yes")),
-        // The Session replays the pending model turn with the exact approval
-        // token; a provider therefore emits the pending tool call once more.
-        HttpResponse::sse(write_file_tool_stream("approved.txt", "yes")),
         HttpResponse::sse(chat_stream("write-approved")),
     ])
     .unwrap();
@@ -3183,7 +3180,7 @@ fn e2e_cli_non_tty_denies_mutation_and_manifest_allows_only_exact_call() {
         &format!("{}{}", allowed.stdout, allowed.stderr),
         &["approval-secret"],
     );
-    assert_eq!(allowed_server.finish().len(), 3);
+    assert_eq!(allowed_server.finish().len(), 2);
 
     let mismatch_server = ScriptedHttpServer::start(vec![
         HttpResponse::sse(write_file_tool_stream("mismatch.txt", "blocked")),

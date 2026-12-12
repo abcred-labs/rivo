@@ -459,6 +459,11 @@ impl ToolRuntime {
             .stderr(Stdio::piped())
             .kill_on_drop(true);
         configure_process_group(&mut command);
+        // 与 shell_exec 一致：清理继承的父进程环境，避免将 API Key 等敏感变量暴露给子进程。
+        command.env_clear();
+        for name in shell_base_environment_names() {
+            copy_environment(&mut command, name);
+        }
         let mut child = command.spawn()?;
         let mut process_tree = ProcessTreeGuard::attach(&child)?;
         let stdout_pipe = child
@@ -639,20 +644,7 @@ impl ToolRuntime {
     ) -> Result<ToolExecution<PatchResult>, ToolError> {
         let file_state = git_path_state(&self.workspace_root, &request.path)?;
         let had_preexisting_changes = !matches!(file_state, GitFileState::TrackedClean);
-        let policy_request = ToolRequest {
-            tool_name: "apply_patch".into(),
-            // A text patch remains a text patch even when it touches a file with
-            // pre-existing edits.  Keeping its policy identity stable lets the
-            // Agent's confirmation bind to the executor's exact request.
-            operation: Operation::TextPatch,
-            targets: vec![request.path.clone()],
-            program: None,
-            args: vec![],
-            arguments_summary: format!("修改 {}", request.path.display()),
-            binary: false,
-            item_count: 1,
-            network: false,
-        };
+        let policy_request = apply_patch_policy_request(&request);
         let constraints = match self.authorize(&policy_request, confirmation_id)? {
             Authorization::Allowed(constraints) => constraints,
             Authorization::Confirmation(request) => {
@@ -660,6 +652,9 @@ impl ToolRuntime {
             }
         };
         let path = resolve_mutate_tool_path(&constraints, &request.path)?;
+        if is_protected_internal_path(&path, &constraints.workspace_root) {
+            return Err(ToolError::ProtectedPath);
+        }
         let before = fs::read_to_string(&path)?;
         let actual_hash = sha256_text(&before);
         if !hash_matches(&actual_hash, &request.expected_file_sha256) {
@@ -706,17 +701,7 @@ impl ToolRuntime {
         if request.content.len() > 1024 * 1024 {
             return Err(ToolError::InvalidArguments("文本写入超过 1 MiB".into()));
         }
-        let policy_request = ToolRequest {
-            tool_name: "write_file".into(),
-            operation: Operation::Write,
-            targets: vec![request.path.clone()],
-            program: None,
-            args: Vec::new(),
-            arguments_summary: format!("写入 {}", request.path.display()),
-            binary: false,
-            item_count: 1,
-            network: false,
-        };
+        let policy_request = write_file_policy_request(&request);
         let constraints = match self.authorize(&policy_request, confirmation_id)? {
             Authorization::Allowed(value) => value,
             Authorization::Confirmation(value) => {
@@ -724,6 +709,9 @@ impl ToolRuntime {
             }
         };
         let path = resolve_mutate_tool_path(&constraints, &request.path)?;
+        if is_protected_internal_path(&path, &constraints.workspace_root) {
+            return Err(ToolError::ProtectedPath);
+        }
         let initial_version = file_version(&path)?;
         validate_expected_state(
             &path,
@@ -748,17 +736,7 @@ impl ToolRuntime {
         if request.content.len() > 10 * 1024 * 1024 {
             return Err(ToolError::InvalidArguments("二进制写入超过 10 MiB".into()));
         }
-        let policy_request = ToolRequest {
-            tool_name: "write_binary".into(),
-            operation: Operation::Write,
-            targets: vec![request.path.clone()],
-            program: None,
-            args: Vec::new(),
-            arguments_summary: format!("二进制写入 {}", request.path.display()),
-            binary: true,
-            item_count: 1,
-            network: false,
-        };
+        let policy_request = write_binary_policy_request(&request);
         let constraints = match self.authorize(&policy_request, confirmation_id)? {
             Authorization::Allowed(value) => value,
             Authorization::Confirmation(value) => {
@@ -766,6 +744,9 @@ impl ToolRuntime {
             }
         };
         let path = resolve_mutate_tool_path(&constraints, &request.path)?;
+        if is_protected_internal_path(&path, &constraints.workspace_root) {
+            return Err(ToolError::ProtectedPath);
+        }
         let initial_version = file_version(&path)?;
         validate_expected_state(
             &path,
@@ -810,6 +791,11 @@ impl ToolRuntime {
         };
         let source = resolve_mutate_tool_path(&constraints, &request.source)?;
         let destination = resolve_mutate_tool_path(&constraints, &request.destination)?;
+        if is_protected_internal_path(&source, &constraints.workspace_root)
+            || is_protected_internal_path(&destination, &constraints.workspace_root)
+        {
+            return Err(ToolError::ProtectedPath);
+        }
         if destination.exists() {
             return Err(ToolError::InvalidArguments("移动目标已存在".into()));
         }
@@ -1163,22 +1149,41 @@ enum Authorization {
 
 pub fn bulk_policy_request(operations: &[BulkOperation]) -> ToolRequest {
     let mut targets = Vec::new();
+    let mut hasher = Sha256::new();
     for operation in operations {
         match operation {
-            BulkOperation::WriteFile(value) => targets.push(value.path.clone()),
+            BulkOperation::WriteFile(value) => {
+                targets.push(value.path.clone());
+                hasher.update(b"write\0");
+                hasher.update(value.path.to_string_lossy().as_bytes());
+                hasher.update([0]);
+                hasher.update(value.content.as_bytes());
+                hasher.update([0]);
+            }
             BulkOperation::Move(value) => {
                 targets.push(value.source.clone());
                 targets.push(value.destination.clone());
+                hasher.update(b"move\0");
+                hasher.update(value.source.to_string_lossy().as_bytes());
+                hasher.update([0]);
+                hasher.update(value.destination.to_string_lossy().as_bytes());
+                hasher.update([0]);
             }
-            BulkOperation::Delete(value) => targets.push(value.path.clone()),
+            BulkOperation::Delete(value) => {
+                targets.push(value.path.clone());
+                hasher.update(b"delete\0");
+                hasher.update(value.path.to_string_lossy().as_bytes());
+                hasher.update([0]);
+            }
         }
     }
+    let payload_sha256 = hex::encode(hasher.finalize());
     ToolRequest {
         tool_name: "bulk_file_ops".into(),
         operation: Operation::Write,
         targets,
         program: None,
-        args: Vec::new(),
+        args: vec![format!("payload_sha256={payload_sha256}")],
         arguments_summary: format!("{} 项文件操作", operations.len()),
         binary: true,
         item_count: operations.len(),
@@ -1187,17 +1192,7 @@ pub fn bulk_policy_request(operations: &[BulkOperation]) -> ToolRequest {
 }
 
 fn bulk_write_request(value: &WriteFileRequest) -> ToolRequest {
-    ToolRequest {
-        tool_name: "write_file".into(),
-        operation: Operation::Write,
-        targets: vec![value.path.clone()],
-        program: None,
-        args: Vec::new(),
-        arguments_summary: format!("写入 {}", value.path.display()),
-        binary: false,
-        item_count: 1,
-        network: false,
-    }
+    write_file_policy_request(value)
 }
 
 fn bulk_move_request(value: &MovePathRequest) -> ToolRequest {
@@ -1421,10 +1416,94 @@ fn file_version(path: &Path) -> Result<Option<String>, ToolError> {
     Ok(Some(sha256_file(path)?))
 }
 
-fn process_policy_request(request: &RunProcessRequest) -> ToolRequest {
+pub fn is_shell_program(program: &str) -> bool {
+    let raw = Path::new(program)
+        .file_name()
+        .and_then(|value| value.to_str())
+        .unwrap_or(program)
+        .to_ascii_lowercase();
+    let stem = raw
+        .strip_suffix(".exe")
+        .or_else(|| raw.strip_suffix(".cmd"))
+        .or_else(|| raw.strip_suffix(".bat"))
+        .unwrap_or(&raw);
+    matches!(
+        stem,
+        "sh" | "bash"
+            | "zsh"
+            | "dash"
+            | "ash"
+            | "ksh"
+            | "fish"
+            | "csh"
+            | "tcsh"
+            | "cmd"
+            | "powershell"
+            | "pwsh"
+            | "wsl"
+    )
+}
+
+pub fn apply_patch_policy_request(request: &ApplyPatchRequest) -> ToolRequest {
+    let mut hasher = Sha256::new();
+    hasher.update(request.expected_file_sha256.as_bytes());
+    hasher.update([0]);
+    hasher.update(request.expected.as_bytes());
+    hasher.update([0]);
+    hasher.update(request.replacement.as_bytes());
+    let payload_sha256 = hex::encode(hasher.finalize());
+    ToolRequest {
+        tool_name: "apply_patch".into(),
+        operation: Operation::TextPatch,
+        targets: vec![request.path.clone()],
+        program: None,
+        args: vec![format!("payload_sha256={payload_sha256}")],
+        arguments_summary: format!("修改 {}", request.path.display()),
+        binary: false,
+        item_count: 1,
+        network: false,
+    }
+}
+
+pub fn write_file_policy_request(request: &WriteFileRequest) -> ToolRequest {
+    let payload_sha256 = sha256_text(&request.content);
+    ToolRequest {
+        tool_name: "write_file".into(),
+        operation: Operation::Write,
+        targets: vec![request.path.clone()],
+        program: None,
+        args: vec![format!("payload_sha256={payload_sha256}")],
+        arguments_summary: format!("写入 {}", request.path.display()),
+        binary: false,
+        item_count: 1,
+        network: false,
+    }
+}
+
+pub fn write_binary_policy_request(request: &WriteBinaryRequest) -> ToolRequest {
+    let payload_sha256 = hex::encode(Sha256::digest(&request.content));
+    ToolRequest {
+        tool_name: "write_binary".into(),
+        operation: Operation::Write,
+        targets: vec![request.path.clone()],
+        program: None,
+        args: vec![format!("payload_sha256={payload_sha256}")],
+        arguments_summary: format!("二进制写入 {}", request.path.display()),
+        binary: true,
+        item_count: 1,
+        network: false,
+    }
+}
+
+pub fn process_policy_request(request: &RunProcessRequest) -> ToolRequest {
+    let operation = if is_shell_program(&request.program) {
+        Operation::Shell
+    } else {
+        Operation::Process
+    };
     ToolRequest {
         tool_name: "run_process".into(),
-        operation: Operation::Process,
+        operation,
         targets: vec![request.cwd.clone()],
         program: Some(request.program.clone()),
         args: request.args.clone(),
@@ -1512,7 +1591,7 @@ fn ensure_shell_capability(kind: ShellKind) -> Result<(), ToolError> {
     }
 }
 
-fn shell_base_environment_names() -> &'static [&'static str] {
+pub(crate) fn shell_base_environment_names() -> &'static [&'static str] {
     #[cfg(windows)]
     {
         &[
@@ -1532,7 +1611,7 @@ fn shell_base_environment_names() -> &'static [&'static str] {
     }
 }
 
-fn copy_environment(command: &mut Command, name: &str) {
+pub(crate) fn copy_environment(command: &mut Command, name: &str) {
     if let Some(value) = std::env::var_os(name) {
         command.env(name, value);
     }
