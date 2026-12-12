@@ -52,6 +52,17 @@ Chinese is the primary changelog ([CHANGELOG.md](CHANGELOG.md)); this file mirro
 - Keeps Debian 12 (glibc 2.36) as the minimum supported Linux baseline, built on Ubuntu 22.04 and smoke-tested on Debian 12.
 - Fixes the Debian 12 smoke script for ShellCheck so the release gate passes with workflow linting enabled.
 
+## 0.2.7 (English)
+
+- Maintains Debian 12 (glibc 2.36) as the minimum supported Linux baseline with Ubuntu 22.04 builds and Debian 12 smoke verification.
+- Explicitly allowlists the fixed public-key hash in A2A protocol test fixtures during release CI secret scanning so public test vectors are not flagged as credentials.
+
+## 0.2.6 (English)
+
+- Builds Linux release artifacts on Ubuntu 22.04 and validates them in a Debian 12 (glibc 2.36) container for Debian 12 and newer GNU/glibc systems.
+- Adds a Linux GLIBC ABI upper-bound check to Release CI so artifacts do not accidentally depend on newer symbols unavailable on Debian 12.
+- Strengthens manifest, archive, and SHA-256 sidecar verification in the Windows installer.
+
 ## 0.2.0 (English)
 
 First MIT-licensed open-source release: CLI/TUI, model routing, file and process tools, confirmations, history recovery, Web/MCP, memory, A2A and the local app-server; native archives for Windows amd64, Linux amd64/arm64 and macOS amd64/arm64. Config schema 6, session schema 18. Archives are unsigned; 0.x makes no production-stability claim.

@@ -13,6 +13,7 @@ use thiserror::Error;
 use time::{format_description, format_description::well_known::Rfc3339, OffsetDateTime};
 
 pub mod worker;
+pub use worker::{StorageJob, StorageWorker};
 
 #[derive(Debug, Error)]
 pub enum StorageError {

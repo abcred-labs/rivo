@@ -133,6 +133,10 @@ jobs:
           RIVO_RELEASE_VERSION: ${{ needs.version.outputs.version }}
           RIVO_BUILD_COMMIT: ${{ github.sha }}
         run: cargo build --release --locked
+      - name: Verify Windows binary metadata
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/verify-windows-metadata.ps1 -Binary "${{ matrix.binary }}" -ExpectedVersion "${{ needs.version.outputs.version }}"
       - name: Check Linux glibc ABI
         if: runner.os == 'Linux'
         run: python scripts/check-linux-abi.py "${{ matrix.binary }}" --max-glibc 2.36

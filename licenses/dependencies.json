@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "generator": "cargo-about 0.9.2",
-  "cargo_lock_sha256": "a7bd3fa54f302a0fbb64fd46849982b0093a62a9053045ec0a88d457af571db4",
+  "cargo_lock_sha256": "1c6d4ce492ed25ad2aaefaff4798beb7b75e62351e589c7dad6160b2675c6d9a",
   "targets": [
     "x86_64-pc-windows-msvc",
     "x86_64-unknown-linux-gnu",

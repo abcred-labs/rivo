@@ -2,6 +2,8 @@ use crate::{StorageError, Store, StoredEvent, StoredMessage};
 use std::sync::mpsc::{self, Receiver, SyncSender};
 use std::thread::{self, JoinHandle};
 
+pub type StorageJob = Box<dyn FnOnce(&Store) + Send>;
+
 enum Request {
     Append(StoredEvent, SyncSender<Result<(), StorageError>>),
     Replay(String, SyncSender<Result<Vec<StoredEvent>, StorageError>>),
@@ -9,12 +11,12 @@ enum Request {
     ReplayMessages(String, SyncSender<Result<Vec<StoredMessage>, StorageError>>),
     NextEventSequence(String, SyncSender<Result<u64, StorageError>>),
     NextMessageSequence(String, SyncSender<Result<u64, StorageError>>),
+    Custom(StorageJob),
     Shutdown(SyncSender<Result<(), StorageError>>),
 }
 
-/// A bounded, single-owner execution boundary for SQLite operations. This
-/// prototype is intentionally not wired into Session until RF-08 migration
-/// evidence covers every caller and shutdown path.
+/// A bounded, single-owner execution boundary for SQLite operations on a
+/// dedicated OS worker thread.
 pub struct StorageWorker {
     sender: SyncSender<Request>,
     join: Option<JoinHandle<()>>,
@@ -89,6 +91,39 @@ impl StorageWorker {
         receiver.recv().map_err(|_| worker_closed())?
     }
 
+    pub fn execute<T, F>(&self, operation: F) -> Result<T, StorageError>
+    where
+        T: Send + 'static,
+        F: FnOnce(&Store) -> Result<T, StorageError> + Send + 'static,
+    {
+        let (reply, receiver) = mpsc::sync_channel(0);
+        let job: Box<dyn FnOnce(&Store) + Send> = Box::new(move |store| {
+            let _ = reply.send(operation(store));
+        });
+        self.sender
+            .send(Request::Custom(job))
+            .map_err(|_| worker_closed())?;
+        receiver.recv().map_err(|_| worker_closed())?
+    }
+
+    pub fn dispatch(&self, job: StorageJob) -> Result<(), StorageError> {
+        self.sender
+            .send(Request::Custom(job))
+            .map_err(|_| worker_closed())
+    }
+
+    pub fn try_dispatch(&self, job: StorageJob) -> Result<(), mpsc::TrySendError<StorageJob>> {
+        self.sender
+            .try_send(Request::Custom(job))
+            .map_err(|err| match err {
+                mpsc::TrySendError::Full(Request::Custom(job)) => mpsc::TrySendError::Full(job),
+                mpsc::TrySendError::Disconnected(Request::Custom(job)) => {
+                    mpsc::TrySendError::Disconnected(job)
+                }
+                _ => unreachable!("try_dispatch only sends Request::Custom"),
+            })
+    }
+
     pub fn shutdown(mut self) -> Result<(), StorageError> {
         let (reply, receiver) = mpsc::sync_channel(0);
         self.sender
@@ -136,6 +171,7 @@ fn run(store: Store, receiver: Receiver<Request>) {
             Request::NextMessageSequence(session_id, reply) => {
                 let _ = reply.send(store.next_message_sequence(&session_id));
             }
+            Request::Custom(job) => job(&store),
             Request::Shutdown(reply) => {
                 let _ = reply.send(store.close());
                 break;

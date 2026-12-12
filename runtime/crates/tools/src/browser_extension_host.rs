@@ -87,14 +87,15 @@ pub async fn run() -> Result<(), ExtensionBrowserError> {
         }
     });
     loop {
-        let mut server = ServerOptions::new()
-            // Multiple Chrome/Edge profiles can launch one Native Messaging
-            // host each.  Windows named-pipe instances with the same name let
-            // the Rivo client select the instance by the hello identity instead
-            // of making the second profile fail during host startup.
+        let mut options = ServerOptions::new();
+        // Multiple Chrome/Edge profiles can launch one Native Messaging
+        // host each.  Windows named-pipe instances with the same name let
+        // the Rivo client select the instance by the hello identity instead
+        // of making the second profile fail during host startup.
+        options
             .first_pipe_instance(false)
-            .reject_remote_clients(true)
-            .create(&pipe_name)
+            .reject_remote_clients(true);
+        let mut server = create_owner_only_named_pipe(&mut options, &pipe_name)
             .map_err(|e| ExtensionBrowserError::Connection(e.to_string()))?;
         tokio::select! {
             biased;
@@ -238,6 +239,91 @@ fn error_response(
         result: serde_json::json!({}),
         error: Some(message.into()),
         browser_instance: Some(hello.instance()),
+    }
+}
+
+#[cfg(windows)]
+fn create_owner_only_named_pipe(
+    options: &mut tokio::net::windows::named_pipe::ServerOptions,
+    name: &str,
+) -> std::io::Result<tokio::net::windows::named_pipe::NamedPipeServer> {
+    use std::ffi::c_void;
+    use std::mem::size_of;
+    use std::ptr::null_mut;
+    use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HANDLE};
+    use windows_sys::Win32::Security::Authorization::{
+        ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW,
+        SDDL_REVISION_1,
+    };
+    use windows_sys::Win32::Security::{
+        GetTokenInformation, TokenUser, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY,
+        TOKEN_USER,
+    };
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+
+    let sddl = unsafe {
+        let mut token: HANDLE = null_mut();
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let mut needed: u32 = 0;
+        GetTokenInformation(token, TokenUser, null_mut(), 0, &mut needed);
+        let mut buf = vec![0u8; needed.max(size_of::<TOKEN_USER>() as u32) as usize];
+        let ok = GetTokenInformation(
+            token,
+            TokenUser,
+            buf.as_mut_ptr().cast::<c_void>(),
+            buf.len() as u32,
+            &mut needed,
+        );
+        let token_err = if ok == 0 {
+            Some(std::io::Error::last_os_error())
+        } else {
+            None
+        };
+        CloseHandle(token);
+        if let Some(err) = token_err {
+            return Err(err);
+        }
+        let user = std::ptr::read_unaligned(buf.as_ptr().cast::<TOKEN_USER>());
+        let mut sid_ptr: *mut u16 = null_mut();
+        if ConvertSidToStringSidW(user.User.Sid, &mut sid_ptr) == 0 || sid_ptr.is_null() {
+            return Err(std::io::Error::last_os_error());
+        }
+        let mut len = 0usize;
+        while *sid_ptr.add(len) != 0 {
+            len += 1;
+        }
+        let sid_str = String::from_utf16_lossy(std::slice::from_raw_parts(sid_ptr, len));
+        LocalFree(sid_ptr.cast::<c_void>());
+        format!("D:P(A;;GA;;;{sid_str})(A;;GA;;;SY)\0")
+            .encode_utf16()
+            .collect::<Vec<u16>>()
+    };
+
+    unsafe {
+        let mut sd: PSECURITY_DESCRIPTOR = null_mut();
+        if ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            sddl.as_ptr(),
+            SDDL_REVISION_1,
+            &mut sd,
+            null_mut(),
+        ) == 0
+            || sd.is_null()
+        {
+            return Err(std::io::Error::last_os_error());
+        }
+        let mut attrs = SECURITY_ATTRIBUTES {
+            nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
+            lpSecurityDescriptor: sd,
+            bInheritHandle: 0,
+        };
+        let result = options.create_with_security_attributes_raw(
+            name,
+            (&mut attrs as *mut SECURITY_ATTRIBUTES).cast::<c_void>(),
+        );
+        LocalFree(sd);
+        result
     }
 }
 

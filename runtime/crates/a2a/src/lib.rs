@@ -601,10 +601,7 @@ pub async fn begin_pairing(
     if !response.status().is_success() {
         return Err(A2aError::Transport);
     }
-    let body = response.text().await.map_err(|_| A2aError::Transport)?;
-    if body.len() > MAX_OBSERVATION_BYTES {
-        return Err(A2aError::ObservationTooLarge);
-    }
+    let body = read_bounded_text(response, MAX_OBSERVATION_BYTES, A2aError::Transport).await?;
     let pairing = A2aPairingResponse::parse_json(&body)?;
     pairing.verify_for_identity(identity, expected_server_spki_sha256)?;
     Ok(pairing)
@@ -634,10 +631,7 @@ pub async fn claim_pairing(
     if !response.status().is_success() {
         return Err(A2aError::Transport);
     }
-    let body = response.text().await.map_err(|_| A2aError::Transport)?;
-    if body.len() > MAX_OBSERVATION_BYTES {
-        return Err(A2aError::ObservationTooLarge);
-    }
+    let body = read_bounded_text(response, MAX_OBSERVATION_BYTES, A2aError::Transport).await?;
     let claim = A2aClaimResponse::parse_json(&body, &pairing.request_id)?;
     validate_claimed_client_certificate(
         &claim.certificate_chain_pem,
@@ -1019,10 +1013,7 @@ pub async fn fetch_agent_card(
     if !response.status().is_success() {
         return Err(A2aError::Transport);
     }
-    let body = response.text().await.map_err(|_| A2aError::Transport)?;
-    if body.len() > MAX_OBSERVATION_BYTES {
-        return Err(A2aError::ObservationTooLarge);
-    }
+    let body = read_bounded_text(response, MAX_OBSERVATION_BYTES, A2aError::Transport).await?;
     let card = AgentCard::parse_json(&body)?;
     if card.url != interface_url {
         return Err(A2aError::InvalidAgentCard);
@@ -1759,7 +1750,9 @@ impl A2aTransport for PskTransport {
         let response = builder.send().await.map_err(|_| A2aError::PskTransport)?;
         if !response.status().is_success() {
             let status = i64::from(response.status().as_u16());
-            let body = response.text().await.unwrap_or_default();
+            let body = read_bounded_text(response, MAX_MESSAGE_BYTES, A2aError::PskTransport)
+                .await
+                .unwrap_or_default();
             return Err(psk_remote_error(status, &body));
         }
         let response_proof = response
@@ -1774,7 +1767,8 @@ impl A2aTransport for PskTransport {
         if bootstrap {
             self.accept_bootstrap_response(trust, response.headers())?;
         }
-        let body = response.text().await.map_err(|_| A2aError::PskTransport)?;
+        let body =
+            read_bounded_text(response, MAX_OBSERVATION_BYTES * 2, A2aError::PskTransport).await?;
         let envelope: PskEnvelope =
             serde_json::from_str(&body).map_err(|_| A2aError::PskTransport)?;
         let plain = envelope.decode(&key).map_err(|_| A2aError::PskTransport)?;
@@ -1820,7 +1814,9 @@ impl A2aTransport for PskTransport {
         let response = builder.send().await.map_err(|_| A2aError::PskTransport)?;
         if !response.status().is_success() {
             let status = i64::from(response.status().as_u16());
-            let body = response.text().await.unwrap_or_default();
+            let body = read_bounded_text(response, MAX_MESSAGE_BYTES, A2aError::PskTransport)
+                .await
+                .unwrap_or_default();
             return Err(psk_remote_error(status, &body));
         }
         let response_proof = response
@@ -1835,7 +1831,9 @@ impl A2aTransport for PskTransport {
         if bootstrap {
             self.accept_bootstrap_response(trust, response.headers())?;
         }
-        let body = response.bytes().await.map_err(|_| A2aError::PskTransport)?;
+        let body =
+            read_bounded_bytes(response, MAX_SSE_RESPONSE_BYTES * 2, A2aError::PskTransport)
+                .await?;
         let envelope: PskEnvelope =
             serde_json::from_slice(&body).map_err(|_| A2aError::PskTransport)?;
         let plain = envelope.decode(&key).map_err(|_| A2aError::PskTransport)?;
@@ -2355,7 +2353,7 @@ impl A2aTransport for HttpsJsonRpcTransport {
         if !response.status().is_success() {
             return Err(A2aError::Transport);
         }
-        let body = response.text().await.map_err(|_| A2aError::Transport)?;
+        let body = read_bounded_text(response, MAX_OBSERVATION_BYTES, A2aError::Transport).await?;
         parse_json_rpc_response(&body)
     }
 
@@ -2400,6 +2398,35 @@ impl A2aTransport for HttpsJsonRpcTransport {
 /// 以免恶意对端以无限多有效帧耗尽内存；该限制允许至多 32 个最大观察并且不改变
 /// 每帧的协议限制。消费方会在持久化每个 accepted revision 后继续处理。
 const MAX_SSE_RESPONSE_BYTES: usize = MAX_OBSERVATION_BYTES * 32;
+
+async fn read_bounded_bytes(
+    mut response: reqwest::Response,
+    max_bytes: usize,
+    transport_err: A2aError,
+) -> Result<Vec<u8>, A2aError> {
+    if let Some(len) = response.content_length() {
+        if len > max_bytes as u64 {
+            return Err(A2aError::ObservationTooLarge);
+        }
+    }
+    let mut out = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|_| transport_err.clone())? {
+        if out.len().saturating_add(chunk.len()) > max_bytes {
+            return Err(A2aError::ObservationTooLarge);
+        }
+        out.extend_from_slice(&chunk);
+    }
+    Ok(out)
+}
+
+async fn read_bounded_text(
+    response: reqwest::Response,
+    max_bytes: usize,
+    transport_err: A2aError,
+) -> Result<String, A2aError> {
+    let bytes = read_bounded_bytes(response, max_bytes, transport_err.clone()).await?;
+    String::from_utf8(bytes).map_err(|_| transport_err)
+}
 
 async fn collect_bounded_sse(response: reqwest::Response) -> Result<Vec<SseEvent>, A2aError> {
     if response

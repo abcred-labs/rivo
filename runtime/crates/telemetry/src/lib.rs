@@ -28,9 +28,12 @@ impl Default for LogPolicy {
     }
 }
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
 pub struct FileLogger {
     directory: PathBuf,
     policy: LogPolicy,
+    last_rotated_day: AtomicU64,
 }
 
 pub struct DiagnosticPayload<'a> {
@@ -45,9 +48,12 @@ impl FileLogger {
             if policy.required {
                 return Err(error.into());
             }
-            eprintln!("rivo: telemetry disabled: {error}");
         }
-        Ok(Self { directory, policy })
+        Ok(Self {
+            directory,
+            policy,
+            last_rotated_day: AtomicU64::new(u64::MAX),
+        })
     }
 
     pub fn record_at(&self, now: SystemTime, event: &Value) -> Result<bool, TelemetryError> {
@@ -62,9 +68,8 @@ impl FileLogger {
         event: &Value,
         api_keys: &[String],
     ) -> Result<bool, TelemetryError> {
-        let path = self
-            .directory
-            .join(format!("rivo-{}.jsonl", day_number(now)));
+        let today = day_number(now);
+        let path = self.directory.join(format!("rivo-{today}.jsonl"));
         let sanitized = if api_keys.is_empty() {
             redact(event)
         } else {
@@ -72,14 +77,13 @@ impl FileLogger {
         };
         match append_json_value(&path, &sanitized) {
             Ok(()) => {
-                rotate_logs_at(&self.directory, now, self.policy.retention_days)?;
+                if self.last_rotated_day.swap(today, Ordering::Relaxed) != today {
+                    rotate_logs_at(&self.directory, now, self.policy.retention_days)?;
+                }
                 Ok(true)
             }
             Err(error) if self.policy.required => Err(error),
-            Err(error) => {
-                eprintln!("rivo: telemetry write skipped: {error}");
-                Ok(false)
-            }
+            Err(_) => Ok(false),
         }
     }
 }

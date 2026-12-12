@@ -1,9 +1,45 @@
-use super::storage_lock;
 use futures::StreamExt;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
+
+pub(super) const STORAGE_WORKER_CAPACITY: usize = 64;
+
+pub(super) async fn worker_storage<T>(
+    worker: Arc<rivo_storage::StorageWorker>,
+    operation: impl FnOnce(&rivo_storage::Store) -> Result<T, rivo_storage::StorageError>
+        + Send
+        + 'static,
+) -> Result<T, rivo_storage::StorageError>
+where
+    T: Send + 'static,
+{
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let job: Box<dyn FnOnce(&rivo_storage::Store) + Send> = Box::new(move |store| {
+        let _ = tx.send(operation(store));
+    });
+    match worker.try_dispatch(job) {
+        Ok(()) => {}
+        Err(std::sync::mpsc::TrySendError::Full(job)) => {
+            tokio::task::spawn_blocking(move || worker.dispatch(job))
+                .await
+                .map_err(|error| {
+                    rivo_storage::StorageError::Unavailable(format!(
+                        "历史存储 worker 已中断: {error}"
+                    ))
+                })??;
+        }
+        Err(std::sync::mpsc::TrySendError::Disconnected(_)) => {
+            return Err(rivo_storage::StorageError::Unavailable(
+                "历史存储 worker 已关闭".into(),
+            ));
+        }
+    }
+    rx.await.map_err(|_| {
+        rivo_storage::StorageError::Unavailable("历史存储 worker 已关闭".into())
+    })?
+}
 
 pub(super) async fn blocking_storage<T>(
-    storage: Option<Arc<Mutex<rivo_storage::Store>>>,
+    storage: Option<Arc<rivo_storage::StorageWorker>>,
     operation: impl FnOnce(&rivo_storage::Store) -> Result<T, rivo_storage::StorageError>
         + Send
         + 'static,
@@ -11,31 +47,24 @@ pub(super) async fn blocking_storage<T>(
 where
     T: Send + 'static,
 {
-    let Some(store) = storage else {
+    let Some(worker) = storage else {
         return Ok(None);
     };
-    let result = tokio::task::spawn_blocking(move || {
-        let store = storage_lock(&store)?;
-        operation(&store)
-    })
-    .await
-    .map_err(|error| {
-        super::SessionError::Storage(rivo_storage::StorageError::Unavailable(format!(
-            "历史存储 worker 已中断: {error}"
-        )))
-    })?;
-    result.map(Some).map_err(super::SessionError::Storage)
+    worker_storage(worker, operation)
+        .await
+        .map(Some)
+        .map_err(super::SessionError::Storage)
 }
 
 pub(super) async fn append_message(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
+    storage: &Option<Arc<rivo_storage::StorageWorker>>,
     session_id: &str,
     turn_id: &str,
     role: &str,
     body: &str,
     api_keys: &[String],
 ) -> Result<(), String> {
-    let Some(store) = storage.clone() else {
+    let Some(worker) = storage.clone() else {
         return Ok(());
     };
     let safe_body =
@@ -46,235 +75,211 @@ pub(super) async fn append_message(
     let session_id = session_id.to_owned();
     let turn_id = turn_id.to_owned();
     let role = role.to_owned();
-    tokio::task::spawn_blocking(move || {
-        let store = storage_lock(&store).map_err(|error| error.to_string())?;
-        let sequence = store
-            .next_message_sequence(&session_id)
-            .map_err(|error| error.to_string())?;
-        store
-            .append_message(&rivo_storage::StoredMessage {
-                session_id,
-                turn_id,
-                sequence,
-                role,
-                body: safe_body,
-            })
-            .map_err(|error| error.to_string())
+    worker_storage(worker, move |store| {
+        let sequence = store.next_message_sequence(&session_id)?;
+        store.append_message(&rivo_storage::StoredMessage {
+            session_id,
+            turn_id,
+            sequence,
+            role,
+            body: safe_body,
+        })
     })
     .await
-    .map_err(|error| format!("历史存储 worker 已中断: {error}"))?
+    .map_err(|error| error.to_string())
 }
 
 pub(super) async fn recall_memories(
-    store: &Arc<Mutex<rivo_storage::Store>>,
+    worker: &Arc<rivo_storage::StorageWorker>,
     workspace: &str,
     mode: &str,
 ) -> Result<Vec<rivo_storage::Memory>, String> {
-    let store = store.clone();
+    let worker = worker.clone();
     let workspace = workspace.to_owned();
     let mode = mode.to_owned();
-    tokio::task::spawn_blocking(move || {
-        storage_lock(&store)
-            .map_err(|error| error.to_string())?
-            .recall(&workspace, &mode, 5)
-            .map_err(|error| error.to_string())
-    })
-    .await
-    .map_err(|error| format!("历史存储 worker 已中断: {error}"))?
+    worker_storage(worker, move |store| store.recall(&workspace, &mode, 5))
+        .await
+        .map_err(|error| error.to_string())
 }
 
 pub(super) async fn next_event_sequence(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
+    storage: &Option<Arc<rivo_storage::StorageWorker>>,
     session_id: &str,
 ) -> Result<u64, String> {
-    let Some(store) = storage.clone() else {
+    let Some(worker) = storage.clone() else {
         return Ok(0);
     };
     let session_id = session_id.to_owned();
-    tokio::task::spawn_blocking(move || {
-        storage_lock(&store)
-            .map_err(|error| error.to_string())?
-            .next_event_sequence(&session_id)
-            .map_err(|error| error.to_string())
-    })
-    .await
-    .map_err(|error| format!("历史存储 worker 已中断: {error}"))?
+    worker_storage(worker, move |store| store.next_event_sequence(&session_id))
+        .await
+        .map_err(|error| error.to_string())
 }
 
 pub(super) async fn last_event_sequence(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
+    storage: &Option<Arc<rivo_storage::StorageWorker>>,
     session_id: &str,
     turn_id: &str,
 ) -> Result<u64, String> {
-    let Some(store) = storage.clone() else {
+    let Some(worker) = storage.clone() else {
         return Ok(0);
     };
     let session_id = session_id.to_owned();
     let turn_id = turn_id.to_owned();
-    tokio::task::spawn_blocking(move || {
-        storage_lock(&store)
-            .map_err(|error| error.to_string())?
-            .last_event_sequence(&session_id, &turn_id)
-            .map_err(|error| error.to_string())
+    worker_storage(worker, move |store| {
+        store.last_event_sequence(&session_id, &turn_id)
     })
     .await
-    .map_err(|error| format!("历史存储 worker 已中断: {error}"))?
+    .map_err(|error| error.to_string())
 }
 
 pub(super) async fn save_session_permission_grant(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
+    storage: &Option<Arc<rivo_storage::StorageWorker>>,
     grant: rivo_storage::SessionPermissionGrant,
 ) -> Result<(), String> {
-    let Some(store) = storage.clone() else {
+    let Some(worker) = storage.clone() else {
         return Err("当前会话未配置历史存储".into());
     };
-    tokio::task::spawn_blocking(move || {
-        storage_lock(&store)
-            .map_err(|error| error.to_string())?
-            .save_session_permission_grant(&grant)
-            .map_err(|error| error.to_string())
+    worker_storage(worker, move |store| {
+        store.save_session_permission_grant(&grant)
     })
     .await
-    .map_err(|error| format!("历史存储 worker 已中断: {error}"))?
+    .map_err(|error| error.to_string())
 }
 
 pub(super) async fn save_model_selection(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
+    storage: &Option<Arc<rivo_storage::StorageWorker>>,
     session_id: &str,
     route: Option<rivo_storage::StoredModelRoute>,
 ) -> Result<(), String> {
-    let Some(store) = storage.clone() else {
+    let Some(worker) = storage.clone() else {
         return Ok(());
     };
     let session_id = session_id.to_owned();
-    tokio::task::spawn_blocking(move || {
-        storage_lock(&store)
-            .map_err(|error| error.to_string())?
-            .set_model_route(&session_id, route.as_ref())
-            .map_err(|error| error.to_string())
+    worker_storage(worker, move |store| {
+        store.set_model_route(&session_id, route.as_ref())
     })
     .await
-    .map_err(|error| format!("历史存储 worker 已中断: {error}"))?
+    .map_err(|error| error.to_string())
 }
 
 pub(super) async fn load_a2a_peers(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
+    storage: &Option<Arc<rivo_storage::StorageWorker>>,
     peer_ids: Vec<String>,
 ) -> Result<Vec<rivo_storage::StoredA2aPeer>, super::SessionError> {
-    let store = storage.clone().ok_or_else(|| {
+    let worker = storage.clone().ok_or_else(|| {
         super::SessionError::InvalidConfig("A2A peer 选择需要本机持久化 trust store".into())
     })?;
-    tokio::task::spawn_blocking(move || {
-        let store = storage_lock(&store)?;
+    let peers = worker_storage(worker, move |store| {
         peer_ids
             .into_iter()
             .map(|peer_id| {
-                store
-                    .a2a_peer(&rivo_a2a::A2aPeerId(peer_id.clone()))?
-                    .ok_or_else(|| {
-                        super::SessionError::InvalidConfig(format!(
-                            "A2A peer 未配对或不存在: {peer_id}"
-                        ))
-                    })
+                let peer = store.a2a_peer(&rivo_a2a::A2aPeerId(peer_id.clone()))?;
+                Ok((peer_id, peer))
             })
-            .collect::<Result<Vec<_>, super::SessionError>>()
+            .collect::<Result<Vec<_>, rivo_storage::StorageError>>()
     })
     .await
-    .map_err(|error| {
-        super::SessionError::Storage(rivo_storage::StorageError::Unavailable(format!(
-            "历史存储 worker 已中断: {error}"
-        )))
-    })?
+    .map_err(super::SessionError::Storage)?;
+    peers
+        .into_iter()
+        .map(|(peer_id, peer)| {
+            peer.ok_or_else(|| {
+                super::SessionError::InvalidConfig(format!(
+                    "A2A peer 未配对或不存在: {peer_id}"
+                ))
+            })
+        })
+        .collect()
 }
 
 pub(super) async fn save_memory_candidate(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
+    storage: &Option<Arc<rivo_storage::StorageWorker>>,
     candidate: rivo_storage::MemoryCandidate,
 ) -> Result<(), String> {
-    let Some(store) = storage.clone() else {
+    let Some(worker) = storage.clone() else {
         return Err("当前会话未配置历史存储".into());
     };
-    tokio::task::spawn_blocking(move || {
-        storage_lock(&store)
-            .map_err(|error| error.to_string())?
-            .save_memory_candidate(&candidate)
-            .map_err(|error| error.to_string())
-    })
-    .await
-    .map_err(|error| format!("历史存储 worker 已中断: {error}"))?
+    worker_storage(worker, move |store| store.save_memory_candidate(&candidate))
+        .await
+        .map_err(|error| error.to_string())
 }
 
 pub(super) async fn confirm_memory(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
+    storage: &Option<Arc<rivo_storage::StorageWorker>>,
     candidate_id: String,
     body_sha256: String,
 ) -> Result<rivo_storage::Memory, String> {
-    let Some(store) = storage.clone() else {
+    let Some(worker) = storage.clone() else {
         return Err("当前会话未配置历史存储".into());
     };
-    tokio::task::spawn_blocking(move || {
-        let store = storage_lock(&store).map_err(|error| error.to_string())?;
-        let candidate = store
-            .get_memory_candidate(&candidate_id)
-            .map_err(|error| error.to_string())?
-            .ok_or_else(|| "记忆候选不存在或已过期".to_owned())?;
-        store
-            .confirm_memory(&candidate, &body_sha256)
-            .map_err(|error| error.to_string())
-    })
-    .await
-    .map_err(|error| format!("历史存储 worker 已中断: {error}"))?
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let job: Box<dyn FnOnce(&rivo_storage::Store) + Send> = Box::new(move |store| {
+        let outcome = (|| -> Result<rivo_storage::Memory, String> {
+            let candidate = store
+                .get_memory_candidate(&candidate_id)
+                .map_err(|error| error.to_string())?
+                .ok_or_else(|| "记忆候选不存在或已过期".to_owned())?;
+            store
+                .confirm_memory(&candidate, &body_sha256)
+                .map_err(|error| error.to_string())
+        })();
+        let _ = tx.send(outcome);
+    });
+    match worker.try_dispatch(job) {
+        Ok(()) => {}
+        Err(std::sync::mpsc::TrySendError::Full(job)) => {
+            tokio::task::spawn_blocking(move || worker.dispatch(job))
+                .await
+                .map_err(|error| format!("历史存储 worker 已中断: {error}"))?
+                .map_err(|error| error.to_string())?;
+        }
+        Err(std::sync::mpsc::TrySendError::Disconnected(_)) => {
+            return Err("历史存储 worker 已关闭".into());
+        }
+    }
+    rx.await
+        .map_err(|_| "历史存储 worker 已关闭".to_owned())?
 }
 
 pub(super) async fn reject_memory(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
+    storage: &Option<Arc<rivo_storage::StorageWorker>>,
     candidate_id: String,
 ) -> Result<(), String> {
-    let Some(store) = storage.clone() else {
+    let Some(worker) = storage.clone() else {
         return Err("当前会话未配置历史存储".into());
     };
-    tokio::task::spawn_blocking(move || {
-        storage_lock(&store)
-            .map_err(|error| error.to_string())?
-            .reject_memory(&candidate_id)
-            .map_err(|error| error.to_string())
-    })
-    .await
-    .map_err(|error| format!("历史存储 worker 已中断: {error}"))?
+    worker_storage(worker, move |store| store.reject_memory(&candidate_id))
+        .await
+        .map_err(|error| error.to_string())
 }
 
 pub(super) async fn delete_memory(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
+    storage: &Option<Arc<rivo_storage::StorageWorker>>,
     memory_id: String,
 ) -> Result<(), String> {
-    let Some(store) = storage.clone() else {
+    let Some(worker) = storage.clone() else {
         return Err("当前会话未配置历史存储".into());
     };
-    tokio::task::spawn_blocking(move || {
-        storage_lock(&store)
-            .map_err(|error| error.to_string())?
-            .delete_memory(&memory_id)
-            .map_err(|error| error.to_string())
-    })
-    .await
-    .map_err(|error| format!("历史存储 worker 已中断: {error}"))?
+    worker_storage(worker, move |store| store.delete_memory(&memory_id))
+        .await
+        .map_err(|error| error.to_string())
 }
 
 pub(super) async fn persist_agent_task_event(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
+    storage: &Option<Arc<rivo_storage::StorageWorker>>,
     session_id: &str,
     turn_id: &str,
     event: &super::AgentEvent,
     api_keys: &[String],
 ) -> Result<(), String> {
-    let Some(store) = storage.clone() else {
+    let Some(worker) = storage.clone() else {
         return Ok(());
     };
     let session_id = session_id.to_owned();
     let turn_id = turn_id.to_owned();
     let event = event.clone();
     let api_keys = api_keys.to_vec();
-    tokio::task::spawn_blocking(move || match event {
+    match event {
         super::AgentEvent::SubagentQueued {
             agent_id,
             task_id,
@@ -286,9 +291,8 @@ pub(super) async fn persist_agent_task_event(
                     .as_str()
                     .unwrap_or_default()
                     .to_owned();
-            storage_lock(&store)
-                .map_err(|error| error.to_string())?
-                .save_agent_task(&rivo_storage::StoredAgentTask {
+            worker_storage(worker, move |store| {
+                store.save_agent_task(&rivo_storage::StoredAgentTask {
                     task_id: task_id.0,
                     agent_id: agent_id.0,
                     session_id,
@@ -299,12 +303,15 @@ pub(super) async fn persist_agent_task_event(
                     usage_json: None,
                     terminal_reason: None,
                 })
-                .map_err(|error| error.to_string())
+            })
+            .await
+            .map_err(|error| error.to_string())
         }
-        super::AgentEvent::SubagentStarted { task_id, .. } => storage_lock(&store)
-            .map_err(|error| error.to_string())?
-            .update_agent_task(&task_id.0, "running", None)
-            .map_err(|error| error.to_string()),
+        super::AgentEvent::SubagentStarted { task_id, .. } => worker_storage(worker, move |store| {
+            store.update_agent_task(&task_id.0, "running", None)
+        })
+        .await
+        .map_err(|error| error.to_string()),
         super::AgentEvent::SubagentCompleted { result } => {
             let safe_summary = rivo_telemetry::redact_api_keys(
                 &serde_json::Value::String(result.summary.clone()),
@@ -316,45 +323,39 @@ pub(super) async fn persist_agent_task_event(
             let usage_json =
                 serde_json::to_string(&result.usage).map_err(|error| error.to_string())?;
             let state = format!("{:?}", result.state).to_lowercase();
-            storage_lock(&store)
-                .map_err(|error| error.to_string())?
-                .finish_agent_task(
+            worker_storage(worker, move |store| {
+                store.finish_agent_task(
                     &result.task_id.0,
                     &state,
                     &safe_summary,
                     &usage_json,
                     &state,
                 )
-                .map_err(|error| error.to_string())
+            })
+            .await
+            .map_err(|error| error.to_string())
         }
         _ => Ok(()),
-    })
-    .await
-    .map_err(|error| format!("历史存储 worker 已中断: {error}"))?
+    }
 }
 
 pub(super) async fn active_agent_tasks(
-    storage: &Arc<Mutex<rivo_storage::Store>>,
+    worker: &Arc<rivo_storage::StorageWorker>,
     session_id: &str,
     turn_id: &str,
 ) -> Result<Vec<rivo_storage::StoredAgentTask>, String> {
-    let store = storage.clone();
+    let worker = worker.clone();
     let session_id = session_id.to_owned();
     let turn_id = turn_id.to_owned();
-    tokio::task::spawn_blocking(move || {
-        let tasks = storage_lock(&store)
-            .map_err(|error| error.to_string())?
-            .agent_tasks(&session_id)
-            .map_err(|error| error.to_string())?;
-        Ok(tasks
-            .into_iter()
-            .filter(|task| {
-                task.turn_id == turn_id && matches!(task.state.as_str(), "queued" | "running")
-            })
-            .collect())
-    })
-    .await
-    .map_err(|error| format!("历史存储 worker 已中断: {error}"))?
+    let tasks = worker_storage(worker, move |store| store.agent_tasks(&session_id))
+        .await
+        .map_err(|error| error.to_string())?;
+    Ok(tasks
+        .into_iter()
+        .filter(|task| {
+            task.turn_id == turn_id && matches!(task.state.as_str(), "queued" | "running")
+        })
+        .collect())
 }
 
 pub(super) async fn handle_management_intent(
@@ -373,12 +374,12 @@ pub(super) async fn handle_management_intent(
 }
 
 pub(super) async fn persist_standalone_event(
-    storage: &Option<Arc<Mutex<rivo_storage::Store>>>,
+    storage: &Option<Arc<rivo_storage::StorageWorker>>,
     session_id: &str,
     turn_id: &str,
     event: &super::AgentEvent,
 ) -> Result<(), String> {
-    let Some(store) = storage.clone() else {
+    let Some(worker) = storage.clone() else {
         return Ok(());
     };
     let value = serde_json::to_value(event).map_err(|error| error.to_string())?;
@@ -390,21 +391,16 @@ pub(super) async fn persist_standalone_event(
     let body = value.to_string();
     let session_id = session_id.to_owned();
     let turn_id = turn_id.to_owned();
-    tokio::task::spawn_blocking(move || {
-        let store = storage_lock(&store).map_err(|error| error.to_string())?;
-        let sequence = store
-            .next_event_sequence(&session_id)
-            .map_err(|error| error.to_string())?;
-        store
-            .append_event(&rivo_storage::StoredEvent {
-                session_id,
-                turn_id,
-                sequence,
-                kind,
-                body,
-            })
-            .map_err(|error| error.to_string())
+    worker_storage(worker, move |store| {
+        let sequence = store.next_event_sequence(&session_id)?;
+        store.append_event(&rivo_storage::StoredEvent {
+            session_id,
+            turn_id,
+            sequence,
+            kind,
+            body,
+        })
     })
     .await
-    .map_err(|error| format!("历史存储 worker 已中断: {error}"))?
+    .map_err(|error| error.to_string())
 }

@@ -146,7 +146,7 @@ fn storage_error(_: rivo_storage::StorageError) -> RpcError {
     )
 }
 
-type SharedStore = Arc<Mutex<rivo_storage::Store>>;
+type SharedStore = Arc<rivo_storage::StorageWorker>;
 
 /// Reuses the hosted session's open connection. A fresh `Store::open` would
 /// mark running subagent tasks of every session as interrupted.
@@ -170,18 +170,35 @@ fn hosted_store(
         })
 }
 
-fn with_store<R>(
+async fn with_store<R: Send + 'static>(
     store: &SharedStore,
-    work: impl FnOnce(&rivo_storage::Store) -> Result<R, RpcError>,
+    work: impl FnOnce(&rivo_storage::Store) -> Result<R, RpcError> + Send + 'static,
 ) -> Result<R, RpcError> {
-    let guard = store.lock().map_err(|_| {
+    let unavailable = || {
         RpcError::new(
             "storage_unavailable",
             "local session storage is unavailable",
             false,
         )
-    })?;
-    work(&guard)
+    };
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let job: rivo_storage::StorageJob = Box::new(move |store| {
+        let _ = tx.send(work(store));
+    });
+    match store.try_dispatch(job) {
+        Ok(()) => {}
+        Err(std::sync::mpsc::TrySendError::Full(job)) => {
+            let worker = Arc::clone(store);
+            tokio::task::spawn_blocking(move || worker.dispatch(job))
+                .await
+                .map_err(|_| unavailable())?
+                .map_err(|_| unavailable())?;
+        }
+        Err(std::sync::mpsc::TrySendError::Disconnected(_)) => {
+            return Err(unavailable());
+        }
+    }
+    rx.await.map_err(|_| unavailable())?
 }
 
 fn open_message_count(store: &rivo_storage::Store, session_ref: &str) -> Result<usize, RpcError> {
@@ -231,22 +248,29 @@ async fn send_message(
     let message_state = if held { "held" } else { "pending" };
     let message_id = next_id("msg");
     let store = hosted_store(state, &request.from_session_id)?;
-    let inbox_full = with_store(&store, |store| {
-        if open_message_count(store, &request.to)? >= MAX_OPEN_MESSAGES {
-            return Ok(true);
-        }
-        store
-            .insert_session_message(
-                &message_id,
-                &request.from_session_id,
-                &request.to,
-                "note",
-                &request.message,
-                message_state,
-            )
-            .map_err(storage_error)?;
-        Ok(false)
-    })?;
+    let inbox_full = {
+        let to = request.to.clone();
+        let message_id_owned = message_id.clone();
+        let from_session_id = request.from_session_id.clone();
+        let message = request.message.clone();
+        with_store(&store, move |store| {
+            if open_message_count(store, &to)? >= MAX_OPEN_MESSAGES {
+                return Ok(true);
+            }
+            store
+                .insert_session_message(
+                    &message_id_owned,
+                    &from_session_id,
+                    &to,
+                    "note",
+                    &message,
+                    message_state,
+                )
+                .map_err(storage_error)?;
+            Ok(false)
+        })
+        .await?
+    };
     if inbox_full {
         return rejected("inbox_full");
     }
@@ -315,35 +339,46 @@ fn wrap_message(message: &StoredSessionMessage) -> String {
     )
 }
 
-fn pending_messages(store: &SharedStore, session_ref: &str) -> Vec<StoredSessionMessage> {
-    with_store(store, |store| {
+async fn pending_messages(store: &SharedStore, session_ref: &str) -> Vec<StoredSessionMessage> {
+    let session_ref = session_ref.to_owned();
+    with_store(store, move |store| {
         store.expire_session_messages().map_err(storage_error)?;
         store
-            .session_messages_for(session_ref, Some("pending"))
+            .session_messages_for(&session_ref, Some("pending"))
             .map_err(storage_error)
     })
+    .await
     .unwrap_or_default()
 }
 
-fn claim_next_pending(store: &SharedStore, session_ref: &str) -> Option<StoredSessionMessage> {
-    pending_messages(store, session_ref)
-        .into_iter()
-        .find(|message| {
-            with_store(store, |store| {
-                store
-                    .transition_session_message(&message.message_id, &["pending"], "delivered")
-                    .map_err(storage_error)
-            })
-            .unwrap_or(false)
+async fn claim_next_pending(
+    store: &SharedStore,
+    session_ref: &str,
+) -> Option<StoredSessionMessage> {
+    for message in pending_messages(store, session_ref).await {
+        let message_id = message.message_id.clone();
+        let claimed = with_store(store, move |store| {
+            store
+                .transition_session_message(&message_id, &["pending"], "delivered")
+                .map_err(storage_error)
         })
+        .await
+        .unwrap_or(false);
+        if claimed {
+            return Some(message);
+        }
+    }
+    None
 }
 
-fn release_claim(store: &SharedStore, message_id: &str) {
-    let _ = with_store(store, |store| {
+async fn release_claim(store: &SharedStore, message_id: &str) {
+    let message_id = message_id.to_owned();
+    let _ = with_store(store, move |store| {
         store
-            .transition_session_message(message_id, &["delivered"], "pending")
+            .transition_session_message(&message_id, &["delivered"], "pending")
             .map_err(storage_error)
-    });
+    })
+    .await;
 }
 
 /// Starts a turn for the oldest pending message if the session is idle.
@@ -365,7 +400,7 @@ pub(super) async fn try_deliver(
     // Only reserve the session when something is queued, so turn ends without
     // pending messages never race a host `turn/start`.
     let store = hosted_store(state, session_ref).ok()?;
-    if pending_messages(&store, session_ref).is_empty() {
+    if pending_messages(&store, session_ref).await.is_empty() {
         return None;
     }
     let turn_id = next_id("turn");
@@ -390,7 +425,7 @@ pub(super) async fn try_deliver(
             session.session.clone(),
         )
     };
-    let Some(message) = claim_next_pending(&store, session_ref) else {
+    let Some(message) = claim_next_pending(&store, session_ref).await else {
         clear_active_turn(state, session_ref, &turn_id);
         return None;
     };
@@ -427,7 +462,7 @@ pub(super) async fn try_deliver(
     .await;
     if accepted.is_err() {
         clear_active_turn(state, session_ref, &turn_id);
-        release_claim(&store, &message.message_id);
+        release_claim(&store, &message.message_id).await;
         return None;
     }
     publish_notification(
@@ -473,7 +508,10 @@ struct MessageListParams {
     state: Option<String>,
 }
 
-pub(super) fn host_list(params: Value, state: &Arc<Mutex<ServerState>>) -> Result<Value, RpcError> {
+pub(super) async fn host_list(
+    params: Value,
+    state: &Arc<Mutex<ServerState>>,
+) -> Result<Value, RpcError> {
     let p: MessageListParams = parse(params)?;
     valid_ref(&p.session_ref)?;
     if p.state.as_deref().is_some_and(|value| {
@@ -493,12 +531,17 @@ pub(super) fn host_list(params: Value, state: &Arc<Mutex<ServerState>>) -> Resul
         .map(|session| session.redaction_keys.clone())
         .unwrap_or_default();
     let store = hosted_store(state, &p.session_ref)?;
-    let messages = with_store(&store, |store| {
-        store.expire_session_messages().map_err(storage_error)?;
-        store
-            .session_messages_for(&p.session_ref, p.state.as_deref())
-            .map_err(storage_error)
-    })?
+    let messages = {
+        let session_ref = p.session_ref.clone();
+        let state_filter = p.state.clone();
+        with_store(&store, move |store| {
+            store.expire_session_messages().map_err(storage_error)?;
+            store
+                .session_messages_for(&session_ref, state_filter.as_deref())
+                .map_err(storage_error)
+        })
+        .await?
+    }
     .into_iter()
     .map(|message| {
         json!({
@@ -545,27 +588,33 @@ pub(super) async fn host_respond(
         || async {
             hosted(state, &p.session_ref)?;
             let store = hosted_store(state, &p.session_ref)?;
-            let changed = with_store(&store, |store| {
-                store.expire_session_messages().map_err(storage_error)?;
-                let belongs = store
-                    .session_message(&p.message_id)
-                    .map_err(storage_error)?
-                    .is_some_and(|message| message.to_session_id == p.session_ref);
-                if !belongs {
-                    return Err(RpcError::new(
-                        "message_not_found",
-                        "message was not found",
-                        false,
-                    ));
-                }
-                store
-                    .transition_session_message(
-                        &p.message_id,
-                        &["held"],
-                        if p.approve { "pending" } else { "rejected" },
-                    )
-                    .map_err(storage_error)
-            })?;
+            let changed = {
+                let message_id = p.message_id.clone();
+                let session_ref = p.session_ref.clone();
+                let approve = p.approve;
+                with_store(&store, move |store| {
+                    store.expire_session_messages().map_err(storage_error)?;
+                    let belongs = store
+                        .session_message(&message_id)
+                        .map_err(storage_error)?
+                        .is_some_and(|message| message.to_session_id == session_ref);
+                    if !belongs {
+                        return Err(RpcError::new(
+                            "message_not_found",
+                            "message was not found",
+                            false,
+                        ));
+                    }
+                    store
+                        .transition_session_message(
+                            &message_id,
+                            &["held"],
+                            if approve { "pending" } else { "rejected" },
+                        )
+                        .map_err(storage_error)
+                })
+                .await?
+            };
             if !changed {
                 return Err(RpcError::new(
                     "message_not_held",

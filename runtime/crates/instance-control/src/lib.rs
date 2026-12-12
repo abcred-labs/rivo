@@ -703,6 +703,92 @@ pub async fn request_named_pipe(
 /// The callback owns protocol validation and authorization; this layer only provides
 /// framing and bounded I/O so it can be reused by app-server and test hosts.
 #[cfg(windows)]
+pub fn create_owner_only_named_pipe(
+    options: &mut tokio::net::windows::named_pipe::ServerOptions,
+    name: &str,
+) -> std::io::Result<tokio::net::windows::named_pipe::NamedPipeServer> {
+    use std::ffi::c_void;
+    use std::mem::size_of;
+    use std::ptr::null_mut;
+    use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HANDLE};
+    use windows_sys::Win32::Security::Authorization::{
+        ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW,
+        SDDL_REVISION_1,
+    };
+    use windows_sys::Win32::Security::{
+        GetTokenInformation, TokenUser, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY,
+        TOKEN_USER,
+    };
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+
+    let sddl = unsafe {
+        let mut token: HANDLE = null_mut();
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let mut needed: u32 = 0;
+        GetTokenInformation(token, TokenUser, null_mut(), 0, &mut needed);
+        let mut buf = vec![0u8; needed.max(size_of::<TOKEN_USER>() as u32) as usize];
+        let ok = GetTokenInformation(
+            token,
+            TokenUser,
+            buf.as_mut_ptr().cast::<c_void>(),
+            buf.len() as u32,
+            &mut needed,
+        );
+        let token_err = if ok == 0 {
+            Some(std::io::Error::last_os_error())
+        } else {
+            None
+        };
+        CloseHandle(token);
+        if let Some(err) = token_err {
+            return Err(err);
+        }
+        let user = std::ptr::read_unaligned(buf.as_ptr().cast::<TOKEN_USER>());
+        let mut sid_ptr: *mut u16 = null_mut();
+        if ConvertSidToStringSidW(user.User.Sid, &mut sid_ptr) == 0 || sid_ptr.is_null() {
+            return Err(std::io::Error::last_os_error());
+        }
+        let mut len = 0usize;
+        while *sid_ptr.add(len) != 0 {
+            len += 1;
+        }
+        let sid_str = String::from_utf16_lossy(std::slice::from_raw_parts(sid_ptr, len));
+        LocalFree(sid_ptr.cast::<c_void>());
+        // Protected DACL: grant full access only to the current user SID and SYSTEM.
+        format!("D:P(A;;GA;;;{sid_str})(A;;GA;;;SY)\0")
+            .encode_utf16()
+            .collect::<Vec<u16>>()
+    };
+
+    unsafe {
+        let mut sd: PSECURITY_DESCRIPTOR = null_mut();
+        if ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            sddl.as_ptr(),
+            SDDL_REVISION_1,
+            &mut sd,
+            null_mut(),
+        ) == 0
+            || sd.is_null()
+        {
+            return Err(std::io::Error::last_os_error());
+        }
+        let mut attrs = SECURITY_ATTRIBUTES {
+            nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
+            lpSecurityDescriptor: sd,
+            bInheritHandle: 0,
+        };
+        let result = options.create_with_security_attributes_raw(
+            name,
+            (&mut attrs as *mut SECURITY_ATTRIBUTES).cast::<c_void>(),
+        );
+        LocalFree(sd);
+        result
+    }
+}
+
+#[cfg(windows)]
 pub async fn serve_named_pipe_once<F, Fut>(
     name: &str,
     handler: F,
@@ -713,11 +799,10 @@ where
 {
     use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
     use tokio::net::windows::named_pipe::ServerOptions;
-    let server = ServerOptions::new()
-        .first_pipe_instance(true)
-        .reject_remote_clients(true)
-        .create(name)
-        .map_err(InstanceControlError::Io)?;
+    let mut options = ServerOptions::new();
+    options.first_pipe_instance(true).reject_remote_clients(true);
+    let server =
+        create_owner_only_named_pipe(&mut options, name).map_err(InstanceControlError::Io)?;
     server.connect().await.map_err(InstanceControlError::Io)?;
     let (reader, mut writer) = tokio::io::split(server);
     let mut line = String::new();

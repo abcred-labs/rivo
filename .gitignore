@@ -73,7 +73,7 @@ tmp/
 .tmp-browser-target/
 debug
 runtime/target*
-bin
+/bin/
 obj
 .a2a-*/
 .rivo/

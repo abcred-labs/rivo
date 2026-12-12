@@ -16,7 +16,7 @@ pub(super) struct TurnContext {
     pub(super) history: Arc<tokio::sync::Mutex<Vec<Message>>>,
     pub(super) pending: Arc<Mutex<Option<PendingTurn>>>,
     pub(super) approved: HashSet<String>,
-    pub(super) storage: Option<Arc<Mutex<rivo_storage::Store>>>,
+    pub(super) storage: Option<Arc<rivo_storage::StorageWorker>>,
     pub(super) retry: Arc<tokio::sync::Mutex<Option<RetryTurn>>>,
     pub(super) session_id: String,
     pub(super) turn_id: String,

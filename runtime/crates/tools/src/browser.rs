@@ -125,7 +125,7 @@ impl BrowserClient {
         let selected = self
             .selected_target
             .lock()
-            .expect("browser selection lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
         Ok(self
             .targets()
@@ -151,7 +151,7 @@ impl BrowserClient {
         *self
             .selected_target
             .lock()
-            .expect("browser selection lock poisoned") = Some(target.id.clone());
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(target.id.clone());
         Ok(BrowserTab {
             id: target.id,
             title: truncate_chars(target.title, MAX_TAB_TITLE_CHARS),
@@ -378,7 +378,7 @@ impl BrowserClient {
         let selected = self
             .selected_target
             .lock()
-            .expect("browser selection lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
         let url = self
             .endpoint
@@ -400,7 +400,7 @@ impl BrowserClient {
         *self
             .selected_target
             .lock()
-            .expect("browser selection lock poisoned") = Some(target.id.clone());
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(target.id.clone());
         Ok(target)
     }
 
@@ -408,7 +408,7 @@ impl BrowserClient {
         let selected = self
             .selected_target
             .lock()
-            .expect("browser selection lock poisoned")
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .clone();
         let targets = self.targets().await?;
         let target = match selected.as_deref() {
@@ -422,7 +422,7 @@ impl BrowserClient {
         *self
             .selected_target
             .lock()
-            .expect("browser selection lock poisoned") = Some(target.id.clone());
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(target.id.clone());
         Ok(target)
     }
 

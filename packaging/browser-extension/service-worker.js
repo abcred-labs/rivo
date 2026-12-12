@@ -109,12 +109,28 @@ async function perform(request) {
     }
     return url.toString();
   };
+  const isAllowedTabUrl = (value) => {
+    if (typeof value !== 'string' || !value) return false;
+    try {
+      const parsed = new URL(value);
+      return ['http:', 'https:'].includes(parsed.protocol);
+    } catch (_error) {
+      return false;
+    }
+  };
   if (request.method === 'browser_list_tabs') {
-    return (await chrome.tabs.query({})).slice(0, 100).map(t => ({id: String(t.id), title: (t.title || '').slice(0, 512), url: (t.url || '').slice(0, 4096), selected: t.active === true}));
+    return (await chrome.tabs.query({}))
+      .filter(t => isAllowedTabUrl(t.url))
+      .slice(0, 100)
+      .map(t => ({id: String(t.id), title: (t.title || '').slice(0, 512), url: (t.url || '').slice(0, 4096), selected: t.active === true}));
   }
   if (request.method === 'browser_select_tab') {
     const id = Number(p.id);
     if (!Number.isSafeInteger(id) || id < 0) throw new Error('无效的标签页 ID');
+    const target = await chrome.tabs.get(id);
+    if (!target || !isAllowedTabUrl(target.url)) {
+      throw new Error('不允许选择非 HTTP(S) 内部标签页');
+    }
     await chrome.tabs.update(id, {active: true});
     return {id: String(id), selected: true};
   }
@@ -131,6 +147,9 @@ async function perform(request) {
   }
   const tabs = await chrome.tabs.query({active: true, currentWindow: true});
   if (!tabs[0]) throw new Error('当前窗口没有可操作的标签页');
+  if (!isAllowedTabUrl(tabs[0].url)) {
+    throw new Error('当前标签页不是可操作的 HTTP(S) 页面');
+  }
   const result = await sendTabMessage(tabs[0].id, request);
   if (result?.error) throw new Error(result.error);
   return result;

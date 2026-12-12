@@ -474,7 +474,7 @@ impl ToolRuntime {
             .stderr
             .take()
             .ok_or_else(|| ToolError::InvalidArguments("无法捕获 stderr".into()))?;
-        let (overflow_tx, mut overflow_rx) = tokio::sync::mpsc::unbounded_channel();
+        let (overflow_tx, mut overflow_rx) = tokio::sync::mpsc::channel(2);
         let stdout_task =
             tokio::spawn(read_limited(stdout_pipe, output_limit, overflow_tx.clone()));
         let stderr_task = tokio::spawn(read_limited(stderr_pipe, output_limit, overflow_tx));
@@ -598,7 +598,7 @@ impl ToolRuntime {
             .stderr
             .take()
             .ok_or_else(|| ToolError::InvalidArguments("无法捕获 stderr".into()))?;
-        let (overflow_tx, mut overflow_rx) = tokio::sync::mpsc::unbounded_channel();
+        let (overflow_tx, mut overflow_rx) = tokio::sync::mpsc::channel(2);
         let stdout_task = tokio::spawn(read_limited(stdout, output_limit, overflow_tx.clone()));
         let stderr_task = tokio::spawn(read_limited(stderr, output_limit, overflow_tx));
         let timer = sleep(Duration::from_millis(timeout_ms));
@@ -1349,10 +1349,11 @@ fn persist_temporary(temporary: tempfile::NamedTempFile, path: &Path) -> Result<
             .chain(std::iter::once(0))
             .collect::<Vec<_>>();
         unsafe {
-            if MoveFileExW(
+            if windows_sys::Win32::Storage::FileSystem::MoveFileExW(
                 source.as_ptr(),
                 destination.as_ptr(),
-                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+                windows_sys::Win32::Storage::FileSystem::MOVEFILE_REPLACE_EXISTING
+                    | windows_sys::Win32::Storage::FileSystem::MOVEFILE_WRITE_THROUGH,
             ) == 0
             {
                 return Err(ToolError::Io(std::io::Error::last_os_error()));
@@ -1360,16 +1361,6 @@ fn persist_temporary(temporary: tempfile::NamedTempFile, path: &Path) -> Result<
         }
         Ok(())
     }
-}
-
-#[cfg(windows)]
-const MOVEFILE_REPLACE_EXISTING: u32 = 0x1;
-#[cfg(windows)]
-const MOVEFILE_WRITE_THROUGH: u32 = 0x8;
-#[cfg(windows)]
-#[link(name = "kernel32")]
-unsafe extern "system" {
-    fn MoveFileExW(existing_file_name: *const u16, new_file_name: *const u16, flags: u32) -> i32;
 }
 
 fn is_protected_internal_path(path: &Path, workspace: &Path) -> bool {
@@ -1957,7 +1948,7 @@ impl Drop for ProcessTreeGuard {
 async fn read_limited<R: AsyncRead + Unpin>(
     mut reader: R,
     limit: usize,
-    overflow_tx: tokio::sync::mpsc::UnboundedSender<()>,
+    overflow_tx: tokio::sync::mpsc::Sender<()>,
 ) -> Result<LimitedRead, std::io::Error> {
     let mut output = Vec::with_capacity(limit.min(1024 * 1024));
     let mut buffer = vec![0_u8; 8192];
@@ -1971,7 +1962,7 @@ async fn read_limited<R: AsyncRead + Unpin>(
         output.extend_from_slice(&buffer[..read.min(remaining)]);
         if read > remaining {
             overflowed = true;
-            let _ = overflow_tx.send(());
+            let _ = overflow_tx.try_send(());
             break;
         }
     }

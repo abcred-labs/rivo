@@ -3898,7 +3898,11 @@ impl Agent {
                             } else {
                                 result.clone()
                             };
-                            let (observation, truncated) = budget.accept_observation(model_result.to_string().as_bytes());
+                            let raw_observation = apply_output_limit(
+                                model_result.to_string(),
+                                constraints.output_limit,
+                            );
+                            let (observation, truncated) = budget.accept_observation(raw_observation.as_bytes());
                             let observation = if truncated {
                                 format!("{}\n[observation truncated]", String::from_utf8_lossy(&observation))
                             } else {
@@ -4109,7 +4113,7 @@ impl Agent {
                 });
                 let content = computer_result_content(name, &result).unwrap_or_else(|| {
                     vec![rivo_core::ContentPart::Text {
-                        text: result.to_string(),
+                        text: apply_output_limit(result.to_string(), constraints.output_limit),
                     }]
                 });
                 messages.push(Message {
@@ -4123,6 +4127,17 @@ impl Agent {
             }
         }
     }
+}
+
+fn apply_output_limit(text: String, output_limit: usize) -> String {
+    if output_limit == 0 || text.len() <= output_limit {
+        return text;
+    }
+    let mut end = output_limit;
+    while end > 0 && !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("{}\n[output truncated by policy]", &text[..end])
 }
 
 fn computer_use_function_fallback_enabled() -> bool {

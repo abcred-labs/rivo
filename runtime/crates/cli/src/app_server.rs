@@ -227,13 +227,15 @@ fn update_sidecar_task(
     let Ok(Some(task)) = store.sidecar_task_by_turn(session_ref, turn_id) else {
         return;
     };
-    let _ = store.update_sidecar_task(
+    if let Err(error) = store.update_sidecar_task(
         &task.task_id,
         task_state,
         task.lease_epoch,
         sequence,
         reason,
-    );
+    ) {
+        eprintln!("rivo app-server: update_sidecar_task failed: {error}");
+    }
 }
 
 fn update_sidecar_tool_status(session_ref: &str, turn_id: &str, notifications: &[(String, Value)]) {
@@ -278,7 +280,9 @@ fn update_sidecar_tool_status(session_ref: &str, turn_id: &str, notifications: &
         statuses.remove(&oldest);
         encoded = serde_json::to_string(&statuses).unwrap_or_else(|_| "{}".to_owned());
     }
-    let _ = store.update_sidecar_tool_status(&task.task_id, &encoded);
+    if let Err(error) = store.update_sidecar_tool_status(&task.task_id, &encoded) {
+        eprintln!("rivo app-server: update_sidecar_tool_status failed: {error}");
+    }
 }
 
 fn update_sidecar_event_sequence(session_ref: &str, turn_id: &str, sequence: u64) {
@@ -291,13 +295,15 @@ fn update_sidecar_event_sequence(session_ref: &str, turn_id: &str, sequence: u64
     let Ok(Some(task)) = store.sidecar_task_by_turn(session_ref, turn_id) else {
         return;
     };
-    let _ = store.update_sidecar_task(
+    if let Err(error) = store.update_sidecar_task(
         &task.task_id,
         &task.state,
         task.lease_epoch,
         sequence,
         task.terminal_reason.as_deref(),
-    );
+    ) {
+        eprintln!("rivo app-server: update_sidecar_event_sequence failed: {error}");
+    }
 }
 
 fn cleanup_artifact_set(
@@ -313,13 +319,15 @@ fn cleanup_artifact_set(
             // user's Workspace when a runtime-owned path cannot be removed.
             "cleanup_failed"
         };
-        let _ = store.update_artifact_state(
+        if let Err(error) = store.update_artifact_state(
             &artifact.artifact_id,
             &artifact.node_id,
             &artifact.workspace_id,
             &artifact.session_id,
             state,
-        );
+        ) {
+            eprintln!("rivo app-server: update_artifact_state failed: {error}");
+        }
     }
 }
 
@@ -1106,11 +1114,13 @@ pub async fn run(args: Vec<String>) -> anyhow::Result<()> {
             tokio::spawn(async move { while out_rx.recv().await.is_some() {} });
             let mut first = true;
             'pipe: loop {
-                let server = ServerOptions::new()
+                let mut options = ServerOptions::new();
+                options
                     .first_pipe_instance(first)
-                    .reject_remote_clients(true)
-                    .create(&pipe_name)
-                    .map_err(std::io::Error::other)?;
+                    .reject_remote_clients(true);
+                let server =
+                    rivo_instance_control::create_owner_only_named_pipe(&mut options, &pipe_name)
+                        .map_err(std::io::Error::other)?;
                 first = false;
                 server.connect().await.map_err(std::io::Error::other)?;
                 let receiver = state
@@ -2917,7 +2927,15 @@ async fn dispatch(
                     clear_active_turn(&state, &p.session_ref, &turn_id);
                 } else if let Ok(Some(store)) = history_store() {
                     if let Ok(Some(task)) = store.sidecar_task_by_turn(&p.session_ref, &turn_id) {
-                        let _ = store.update_sidecar_task(&task.task_id, "running", task.lease_epoch, 0, None);
+                        if let Err(error) = store.update_sidecar_task(
+                            &task.task_id,
+                            "running",
+                            task.lease_epoch,
+                            0,
+                            None,
+                        ) {
+                            eprintln!("rivo app-server: mark sidecar task running failed: {error}");
+                        }
                     }
                 }
                 accepted?;
@@ -2986,7 +3004,7 @@ async fn dispatch(
             .await
         }
         "session/peers" => messaging::host_peers(params, &state),
-        "session/message/list" => messaging::host_list(params, &state),
+        "session/message/list" => messaging::host_list(params, &state).await,
         "session/message/respond" => messaging::host_respond(params, &state, &out).await,
         "session/message/configure" => messaging::host_configure(params, &state, &out).await,
         "session/send" => {
@@ -4268,7 +4286,9 @@ fn event_notification(
 
 fn health(state: &Arc<Mutex<ServerState>>) -> Value {
     if let Ok(Some(store)) = history_store() {
-        let _ = store.expire_sidecar_leases();
+        if let Err(error) = store.expire_sidecar_leases() {
+            eprintln!("rivo app-server: expire_sidecar_leases failed: {error}");
+        }
     }
     let locked = state
         .lock()
